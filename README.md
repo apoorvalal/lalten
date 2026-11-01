@@ -191,3 +191,12 @@ Krabbs can:
 - maintain repo-local nginx + service definitions
 
 Every deploy should leave behind documentation in this repo so the server state stays legible to future humans and future Krabbs.
+
+## Simpsons Family Travel
+
+- Public fictional demo: https://lalten.org/simpsons-travel/ . Shared checklist changes are visible to everyone; no private family data is deployed.
+- Canonical vendored source: `apps/simpsons-family-travel/`; upstream private repository: `apoorvalal/simpsons-family-travel`.
+- Unit: `apps/simpsons-family-travel/deploy/simpsons-family-travel.service`, symlinked into `/etc/systemd/system/`. Dynamic user, read-only app bind, managed state directory.
+- Loopback backend: `127.0.0.1:8762`; nginx strips the `/simpsons-travel/` prefix.
+- Persistent fictional data: `/var/lib/simpsons-family-travel/`; outside the source tree. No automatic state reset.
+- Deployment/operations: `apps/simpsons-family-travel/deploy/README.md`.
