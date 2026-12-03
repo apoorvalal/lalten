@@ -29,6 +29,12 @@
       <button id="generate" type="submit">Generate phrase ↗</button>
     </form>
     <p id="status" role="status" aria-live="polite"></p>
+    <section class="listening-notes" id="harmony" aria-labelledby="harmony-title">
+      <h2 id="harmony-title">Why the moods sound modal</h2>
+      <p>ChordCraft learned to predict the next chord in a song chart. It learned changes relative to the home note, so the same move works in any key. The mood labels came from hand-picked progressions and rules about harmony and genre. Choosing a mood shifts the odds of what comes next.</p>
+      <p>Listen to two loops in D minor. The <strong>tense</strong> one goes Gm → F → E♭ → Dm. That last half step down to D gives it a Phrygian pull. The <strong>dreamy</strong> one goes Dm → F → C → G. The B natural in G major gives the loop a Dorian lift. In D major, a dreamy loop can hint at Lydian with a raised fourth (G♯), or Mixolydian with a lowered seventh (C natural). It can also stay in key and get its floating sound from a suspended chord.</p>
+      <p class="examples"><a href="./play?key=D&amp;mode=minor&amp;mood=tense&amp;length=4&amp;seed=0" target="_blank" rel="noopener">Hear tense in Strudel ↗</a><a href="./play?key=D&amp;mode=minor&amp;mood=dreamy&amp;length=4&amp;seed=0" target="_blank" rel="noopener">Hear dreamy in Strudel ↗</a></p>
+    </section>
     <footer><a href="https://huggingface.co/ckeen302/chordcraft-chord-transformer">ChordCraft</a> · trained on <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon">Chordonomicon</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></footer>
   </main>
 </body>

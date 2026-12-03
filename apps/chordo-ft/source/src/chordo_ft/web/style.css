@@ -32,5 +32,9 @@ select {width:100%; padding:9px 5px; color:var(--ink); background:transparent; b
 #generate {color:white; background:var(--ink); white-space:nowrap}
 :focus-visible {outline:3px solid #dc9549; outline-offset:3px}
 #status {min-height:1.4em; margin:10px 0; font-size:.86rem}
+.listening-notes {border-top:1px solid var(--line); padding:22px 0 17px}
+.listening-notes h2 {font-size:1.5rem}
+.listening-notes p {max-width:70ch; margin:9px 0; line-height:1.6}
+.examples {display:flex; flex-wrap:wrap; gap:4px 20px; font-size:.86rem}
 footer {border-top:1px solid var(--line); padding-top:13px; color:#52665a}
 @media(max-width:600px){main{width:calc(100% - 28px);padding-top:14px}h1{margin-top:25px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}form{display:grid}.transport{gap:8px}.transport a{font-size:.8rem}.bar{flex-basis:48px}}
