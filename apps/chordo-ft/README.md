@@ -1,0 +1,16 @@
+# ChordCraft on Hetzner
+
+The generator samples Caden Keen's quantized ChordCraft model on CPU and returns chord names, Strudel code, and a playable URL. The web app draws and plays the phrase on the page. Open in Strudel loads the same voicings in the Strudel editor. [Web app](https://lalten.org/generativemusic/) · [API controls](https://lalten.org/generativemusic/docs)
+
+The self-contained CPython 3.12 x86-64 archive is at `/root/lalten/apps/chordo-ft/release.pyz`. Its SHA-256 is `2b8cd7589121d864ea26be1e616f223e1d14f321843a5e25e52985f18c4703bf`. The full uv project, interface, model credits, and rebuild script are in the adjacent `source/` directory. Run `bash scripts/build-release.sh` from that directory to rebuild. ChordCraft revision `403638cb3da538df18e9a2ee1c3362f1d62a6649` and the Chordonomicon training data use CC BY-NC 4.0. [Model and license](https://huggingface.co/ckeen302/chordcraft-chord-transformer)
+
+## Operate
+
+`chordo-ft.service` runs as a dynamic user on `127.0.0.1:8763`. Nginx includes the adjacent `nginx-location.conf` inside the HTTPS server block. The archive extracts its runtime into a private cache on first start. Inspect with `systemctl status chordo-ft` and `journalctl -u chordo-ft`.
+
+```sh
+curl -fsS https://lalten.org/generativemusic/health
+curl -fsS 'https://lalten.org/generativemusic/generate?key=D&mode=minor&mood=dreamy&length=4&seed=42'
+```
+
+For this release the seeded output is Dm, F, Bb, F. For another phrase, omit the seed. After an archive update restart the unit. When changing routes, run `nginx -t` before reloading Nginx.

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17372f"><title>Generative Music · Lalten</title>
+  <link rel="stylesheet" href="./ui/style.css">
+  <script defer src="./ui/music.js"></script>
+</head>
+<body>
+  <main>
+    <header><a href="https://lalten.org/">Lalten</a><a href="./docs">API docs ↗</a></header>
+    <h1>Generative <em>Music</em></h1>
+    <p class="intro">Choose a key and a mood. ChordCraft writes the harmony for a slow ambient loop.</p>
+    <section class="player" aria-label="Ambient player">
+      <div class="player-head"><h2>Chord progression</h2><span id="position"></span></div>
+      <div id="score" aria-label="Chord sequence"></div>
+      <div class="transport">
+        <button type="button" id="play" disabled aria-pressed="false">▶ Play loop</button>
+        <a id="strudel" target="_blank" rel="noopener" hidden>Open in Strudel ↗</a>
+      </div>
+    </section>
+    <form id="settings">
+      <div class="fields">
+        <label>Key<select name="key"></select></label>
+        <label>Mode<select name="mode"><option selected>minor</option><option>major</option></select></label>
+        <label>Mood<select name="mood"></select></label>
+        <label>Chords<select name="length"></select></label>
+      </div>
+      <button id="generate" type="submit">Generate phrase ↗</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <footer><a href="https://huggingface.co/ckeen302/chordcraft-chord-transformer">ChordCraft</a> · trained on <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon">Chordonomicon</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></footer>
+  </main>
+</body>
+</html>
