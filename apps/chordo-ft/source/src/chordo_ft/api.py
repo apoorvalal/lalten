@@ -9,12 +9,16 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from .generator import Generator, player_url
+from .practice import PracticeTrack, make_practice
+
+
+Key = Literal["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb",
+              "G", "G#", "Ab", "A", "A#", "Bb", "B"]
 
 
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    key: Literal["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb",
-                 "G", "G#", "Ab", "A", "A#", "Bb", "B"] = "D"
+    key: Key = "D"
     mode: Literal["major", "minor"] = "minor"
     mood: Literal["dreamy", "uplifting", "melancholic", "romantic", "nostalgic",
                   "tense", "jazz", "epic", "aggressive", "any"] = "dreamy"
@@ -39,7 +43,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Ambient chord generator", version="0.1.0", lifespan=lifespan,
+    title="RoboEno", version="0.1.0", lifespan=lifespan,
     description="Sample a ChordCraft progression and play it as a slow-moving pad in Strudel.",
 )
 web = Path(__file__).with_name("web")
@@ -73,3 +77,10 @@ def generate_phrase(request: Request, response: Response, settings: Annotated[Se
 def open_strudel(request: Request, settings: Annotated[Settings, Query()]):
     phrase = generate(request.app.state.generator, settings)
     return RedirectResponse(phrase.play_url, status_code=303, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/practice")
+def practice_track(request: Request, response: Response, key: Key | None = None,
+                   seed: Annotated[int | None, Query(ge=0, le=2**32 - 1)] = None) -> PracticeTrack:
+    response.headers["Cache-Control"] = "no-store"
+    return make_practice(request.app.state.generator, randbits(32) if seed is None else seed, key)

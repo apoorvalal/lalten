@@ -6,9 +6,11 @@ header,footer {font-size:.85rem}
 header {display:flex; justify-content:space-between; border-bottom:1px solid var(--line); padding:0 0 14px}
 a {color:inherit; text-underline-offset:4px}
 header a:first-child {font-weight:750; text-decoration:none}
-h1 {font:500 clamp(3.4rem,8vw,5.8rem)/1.02 "Instrument Serif",Georgia,serif; letter-spacing:-.06em; margin:38px 0 8px}
-h1 em {font-weight:400}
-.intro {margin:0 0 24px; max-width:540px; color:#496355}
+.cover {display:grid; grid-template-columns:1.2fr 1fr; grid-template-areas:"name art" "intro art"; gap:10px clamp(18px,4vw,44px); margin:22px 0 24px}
+.cover h1 {grid-area:name; align-self:end; font:500 clamp(3rem,7.5vw,5.7rem)/1 "Instrument Sans","Helvetica Neue",Arial,sans-serif; letter-spacing:-.065em; margin:0}
+.cover img {grid-area:art; width:100%; height:auto; display:block}
+.intro {grid-area:intro; align-self:start; margin:0; max-width:36ch; color:#496355}
+@media(max-width:540px){.cover{grid-template-columns:minmax(0,1fr) 36%;grid-template-areas:"name art" "intro intro";align-items:center;gap:12px;margin:17px 0 21px}.cover h1{align-self:center}}
 .player {background:var(--panel); color:var(--light); border-radius:14px; padding:clamp(18px,4vw,32px)}
 .player-head,.transport {display:flex; justify-content:space-between; gap:16px; align-items:center}
 h2 {font:500 1.22rem Georgia,serif; margin:0}
@@ -63,3 +65,38 @@ select {width:100%; padding:9px 5px; color:var(--ink); background:transparent; b
 @media(max-width:600px){.mode-row{grid-template-columns:1fr;gap:7px}.comparison-row{grid-template-columns:1fr}.sample{padding:12px}.study-nav{gap:6px 16px}.mode-family{margin-top:18px}#compare-form{display:flex}}
 footer {border-top:1px solid var(--line); padding-top:13px; color:#52665a}
 @media(max-width:600px){main{width:calc(100% - 28px);padding-top:14px}h1{margin-top:25px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}form{display:grid}.transport{gap:8px}.transport a{font-size:.8rem}.bar{flex-basis:48px}}
+
+[hidden] {display:none !important}
+.practice-actions,#practice-tools {display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px}
+.practice-actions {margin:17px 0 12px}
+.practice-actions label,#practice-tools label {display:inline-flex; gap:7px; align-items:center}
+.practice-actions select,#tempo {background:#f2f1df; color:var(--ink); padding:4px 6px; border:1px solid #abbda1; border-radius:4px; font:inherit}
+#track-key {width:auto}
+#lock-key,#click-track {width:16px; height:16px; accent-color:#accb92}
+#random-track {background:#d7e6c5; color:var(--ink)}
+#practice-summary,#bridge-tip {font-size:.88rem; color:#d0ddc6}
+#practice-summary {margin:8px 0}
+#practice-cues {display:grid; grid-template-columns:1fr 2fr 1fr; gap:10px; padding:13px 0 10px; border-block:1px solid #476751}
+#practice-cues span,#practice-cues strong {display:block}
+#practice-cues span {font-size:.75rem; color:#c0cfb5}
+#practice-cues strong {font:500 clamp(1.2rem,4vw,2rem)/1.25 Georgia,serif; overflow-wrap:anywhere}
+#practice-cues #current-chord {color:#ffdf90}
+#practice-cues #current-tones {font-size:clamp(1rem,2.9vw,1.35rem); line-height:1.65}
+#score.form-score {display:grid; min-height:0; gap:4px; overflow:visible; margin:16px 0}
+.section-row {display:grid; grid-template-columns:2.2rem minmax(0,1fr); align-items:stretch}
+.section-label {display:flex; align-items:center; font:.84rem monospace; color:#bdcfad}
+.section-row:nth-child(3) .section-label {color:#ffdf90}
+.measures {display:grid; grid-template-columns:repeat(var(--bars),minmax(0,1fr)); gap:2px}
+.practice-bar {display:block; padding:.3rem; border-left:1px solid #68806b; background:#234638; overflow-wrap:anywhere; font:1.06rem/1.25 Georgia,serif}
+.practice-bar.active {color:#1a3328; background:#f2d893}
+#bridge-tip {margin:0 0 16px; max-width:72ch}
+#practice-tools {margin-top:15px; padding-top:12px; border-top:1px solid #476751; font-size:.82rem}
+#tempo {width:4.5rem}
+#practice-export {margin:0 0 20px; border-top:1px solid var(--line); padding-top:10px}
+#practice-export summary {cursor:pointer; font-weight:600}
+#sample-settings {font-size:.88rem}
+#track-code {display:block; width:100%; height:16em; margin:8px 0; resize:vertical; font: .8rem/1.5 monospace; color:var(--ink); background:#fbfaf4; border:1px solid var(--line); padding:9px}
+#copy-track {background:#e1e7d8; color:var(--ink)}
+.fields {grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){.measures{grid-template-columns:repeat(4,minmax(0,1fr))}.section-row{grid-template-columns:1.7rem minmax(0,1fr)}.practice-bar{font-size:.96rem}.player-head{align-items:baseline;flex-wrap:wrap;gap:4px 12px}.practice-actions{gap:8px 12px}.practice-actions label{font-size:.78rem}.player{padding:16px}.transport{flex-wrap:wrap}.fields{gap:7px}}
+#random-track {color:#dfedcf; background:transparent; box-shadow:inset 0 0 0 1px #859c7b}

@@ -1,6 +1,6 @@
-# Ambient chord generator
+# RoboEno
 
-ChordCraft picks a progression. Strudel plays it as a triangle pad with an eight-second chord change, shared upper notes, and a slowly moving filter. The service runs inference on CPU using the publisher's INT8 ONNX model. Both the model and its vocabulary ship inside the release.
+RoboEno turns ChordCraft progressions into looping ambient backing tracks for improvisation. The service runs inference on CPU using the publisher's INT8 ONNX model. Both the model and its vocabulary ship inside the release.
 
 ## Run the release
 
@@ -11,6 +11,16 @@ python3.12 chordo-ft-cp312-linux-x86_64.pyz --host 0.0.0.0 --port 8000
 ```
 
 The service also reads `HOST` and `PORT`. It defaults to `127.0.0.1:8000`. Generation works offline. Opening a player link loads the public Strudel editor, where pressing **play** starts the sound.
+
+## Play a backing track
+
+Open [RoboEno](https://lalten.org/generativemusic/) and press **Count in & play**. Four clicks lead into one chord per bar in 4/4. Follow the current chord, its notes, and the upcoming change while you play. The A phrase appears three times with the same voicings. B starts on a different root. The chart suggests a short line connecting the last chord of A2 to the bridge.
+
+**Random AABA** draws a tonic, major or minor, two moods, genre, sampling temperature and top-p, tempo, and four or eight bars per section. Choose a key and leave **Keep selected key** checked to practice several forms in that key. Stop playback to change the tempo. **Link to this track** recalls the seed, key, and tempo. The arrangement panel contains the sampling settings and the Strudel score.
+
+```sh
+curl 'http://127.0.0.1:8000/practice?seed=37&key=C'
+```
 
 ## Generate a phrase
 

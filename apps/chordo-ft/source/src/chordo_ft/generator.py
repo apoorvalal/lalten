@@ -27,7 +27,9 @@ class Generator:
             str(ASSETS / "model_quantized.onnx"), options, providers=["CPUExecutionProvider"]
         )
 
-    def sample(self, mode: str, mood: str, genre: str, length: int, seed: int) -> list[str]:
+    def sample(self, mode: str, mood: str, genre: str, length: int, seed: int, *,
+               temperature: float = 0.9, top_p: float = 0.95,
+               avoid_first_root: str | None = None) -> list[str]:
         controls = ["<bos>", f"mode:{mode}", f"genre:{genre}", f"mood:{mood}", f"len:{length}"]
         ids = [self.ids[token] for token in controls]
         rng = np.random.default_rng(seed)
@@ -36,6 +38,8 @@ class Generator:
             logits = self.model.run(["logits"], {"input_ids": inputs})[0][0, -1]
             history = ids[len(controls):]
             blocked = {ids[-1]}
+            if not history and avoid_first_root is not None:
+                blocked.update(i for i, root in self.roots.items() if root == avoid_first_root)
             # Mask the chord that would immediately repeat a complete block, e.g. ABAB.
             for width in range(2, (len(history) + 1) // 2 + 1):
                 tail = history[-(2 * width - 1):]
@@ -47,11 +51,11 @@ class Generator:
                     blocked.update(i for i, root in self.roots.items() if root in roots)
             allowed = np.array([i for i in self.chord_ids if i not in blocked])
             scores = logits[allowed].astype(np.float64)
-            weights = np.exp((scores - scores.max()) / 0.9)
-            # Retain the smallest set carrying at least 95% of the probability mass.
+            weights = np.exp((scores - scores.max()) / temperature)
+            # Keep the smallest set of chords carrying the requested probability mass.
             order = np.argsort(-weights)
             cumulative = np.cumsum(weights[order])
-            count = np.searchsorted(cumulative, 0.95 * cumulative[-1]) + 1
+            count = np.searchsorted(cumulative, top_p * cumulative[-1]) + 1
             candidates = order[:count]
             mass = weights[candidates]
             ids.append(int(rng.choice(allowed[candidates], p=mass / mass.sum())))

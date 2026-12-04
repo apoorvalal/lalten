@@ -51,7 +51,7 @@ nginx (HTTPS on lalten.org)
 - `/pages/regmi_research_papers/api/` → `127.0.0.1:8755`
 - `/vega-ui/` → `127.0.0.1:8756`
 - `/jot/` → `127.0.0.1:3210`
-- [Generative Music](https://lalten.org/generativemusic/) → `127.0.0.1:8763`. ChordCraft ambient loop generator and browser player. [Deployment notes](apps/chordo-ft/README.md).
+- [RoboEno](https://lalten.org/generativemusic/) → `127.0.0.1:8763`. ChordCraft ambient loop generator and browser player. [Deployment notes](apps/chordo-ft/README.md).
 
 ## Important deployed paths
 

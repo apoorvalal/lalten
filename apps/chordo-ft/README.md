@@ -1,8 +1,8 @@
-# ChordCraft on Hetzner
+# RoboEno on Hetzner
 
-The generator samples Caden Keen's quantized ChordCraft model on CPU and returns chord names, Strudel code, and a playable URL. The web app draws and plays the phrase on the page. Open in Strudel loads the same voicings in the Strudel editor. [Web app](https://lalten.org/generativemusic/) · [API controls](https://lalten.org/generativemusic/docs)
+The generator samples Caden Keen's quantized ChordCraft model on CPU and returns chord names, Strudel code, and a playable URL. The player opens with a randomized AABA backing track for solo practice. A seeded track includes a four-beat count-in in the browser, a chord chart, chord-tone cues, and a Strudel score. Open in Strudel loads the same voicings in the Strudel editor. [Web app](https://lalten.org/generativemusic/) · [API controls](https://lalten.org/generativemusic/docs)
 
-The self-contained CPython 3.12 x86-64 archive is at `/root/lalten/apps/chordo-ft/release.pyz`. Its SHA-256 is `e01deedf3410733095206dd397e14278247d07b7684571aab81ebe31fcc124a8`. The full uv project, interface, model credits, and rebuild script are in the adjacent `source/` directory. Run `bash scripts/build-release.sh` from that directory to rebuild. ChordCraft revision `403638cb3da538df18e9a2ee1c3362f1d62a6649` and the Chordonomicon training data use CC BY-NC 4.0. [Model and license](https://huggingface.co/ckeen302/chordcraft-chord-transformer)
+The self-contained CPython 3.12 x86-64 archive is at `/root/lalten/apps/chordo-ft/release.pyz`. Its SHA-256 is `5b1990d5b796adc43f1897c8a6293c58072f4d5d545a207e4b779404a49be133`. The full uv project, interface, model credits, and rebuild script are in the adjacent `source/` directory. Run `bash scripts/build-release.sh` from that directory to rebuild. ChordCraft revision `403638cb3da538df18e9a2ee1c3362f1d62a6649` and the Chordonomicon training data use CC BY-NC 4.0. [Model and license](https://huggingface.co/ckeen302/chordcraft-chord-transformer)
 
 ## Operate
 
@@ -10,6 +10,7 @@ The self-contained CPython 3.12 x86-64 archive is at `/root/lalten/apps/chordo-f
 
 ```sh
 curl -fsS https://lalten.org/generativemusic/health
+curl -fsS 'https://lalten.org/generativemusic/practice?seed=37&key=C'
 curl -fsS 'https://lalten.org/generativemusic/generate?key=D&mode=minor&mood=dreamy&length=4&seed=42'
 ```
 

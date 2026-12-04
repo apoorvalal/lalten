@@ -23,6 +23,11 @@ options("length", Array.from({length: 15}, (_, i) => i + 2), 4);
 
 function draw() {
   score.replaceChildren();
+  showPracticeTools(Boolean(phrase.form));
+  if (phrase.form) {
+    drawPractice();
+    return;
+  }
   phrase.chords.forEach((chord, i) => {
     const bar = document.createElement("div");
     bar.className = "bar";
@@ -97,8 +102,10 @@ function start() {
       active = bar;
     }
   }
-  tick();
-  playback = {output, timer: setInterval(tick, 100)};
+  const advance = phrase.form ? practiceClock(output, origin) : tick;
+  advance();
+  playback = {output, timer: setInterval(advance, 60)};
+  tempoInput.disabled = Boolean(phrase.form);
   play.textContent = "■ Stop loop";
   play.setAttribute("aria-pressed", "true");
 }
@@ -111,8 +118,9 @@ function stop() {
   setTimeout(() => output.disconnect(), 110);
   playback = undefined;
   score.querySelector(".active")?.classList.remove("active");
-  position.textContent = phrase.chords.length + " chords";
-  play.textContent = "▶ Play loop";
+  if (phrase.form) practiceReady();
+  else position.textContent = phrase.chords.length + " chords";
+  play.textContent = phrase.form ? "▶ Count in & play" : "▶ Play loop";
   play.setAttribute("aria-pressed", "false");
 }
 
@@ -166,29 +174,48 @@ play.addEventListener("click", async () => {
   }
 });
 
-async function generate(seed) {
+let loadId = 0;
+async function loadTrack(url, message, tempo) {
+  const id = ++loadId;
   generateButton.disabled = true;
-  statusLine.textContent = "Generating a phrase…";
-  const params = new URLSearchParams(new FormData(form));
-  if (seed !== null) params.set("seed", seed);
+  randomTrackButton.disabled = true;
+  statusLine.textContent = message;
   try {
-    const response = await fetch("./generate?" + params);
+    const response = await fetch(url);
     if (!response.ok) throw new Error("Generation failed");
     const result = await response.json();
+    if (id !== loadId) return;
     const resume = Boolean(playback);
     stop();
     phrase = result;
+    if (phrase.form) {
+      tempoInput.value = validTempo(tempo) ? tempo : phrase.bpm;
+      for (const [field, value] of Object.entries({key: phrase.key, mode: phrase.mode, mood: phrase.mood_a, length: phrase.section_bars})) {
+        const control = form.elements.namedItem(field);
+        if (field === "key" && ![...control.options].some(o => o.value === value)) control.add(new Option(value, value));
+        control.value = value;
+      }
+    }
     draw();
-    link.href = phrase.play_url;
+    if (phrase.form) updatePracticeExport();
+    else link.href = phrase.play_url;
     link.hidden = false;
     play.disabled = false;
     if (resume) start();
     statusLine.textContent = "Seed " + phrase.seed;
   } catch {
-    statusLine.textContent = "Couldn’t generate a phrase. Try again.";
+    if (id === loadId) statusLine.textContent = "Couldn’t generate the music. Try again.";
   } finally {
-    generateButton.disabled = false;
+    if (id === loadId) {
+      generateButton.disabled = false;
+      randomTrackButton.disabled = false;
+    }
   }
+}
+function generate(seed) {
+  const params = new URLSearchParams(new FormData(form));
+  if (seed !== null) params.set("seed", seed);
+  return loadTrack("./generate?" + params, "Generating a phrase…");
 }
 form.addEventListener("submit", event => {
   event.preventDefault();
@@ -199,5 +226,10 @@ window.addEventListener("pagehide", () => {
   stopStudy();
   stop();
 });
-const seed = new URLSearchParams(location.search).get("seed");
-generate(seed !== null && /^\d{1,10}$/.test(seed) && Number(seed) <= 4294967295 ? seed : null);
+const query = new URLSearchParams(location.search);
+const seed = query.get("seed");
+if (!query.has("practice") && seed !== null) {
+  generate(/^\d{1,10}$/.test(seed) && Number(seed) <= 4294967295 ? seed : null);
+} else {
+  loadPractice(query.get("practice"), query.get("key"), Number(query.get("bpm")));
+}
