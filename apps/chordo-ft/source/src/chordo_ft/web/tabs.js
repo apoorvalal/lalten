@@ -40,5 +40,12 @@ for (const [index, tab] of siteTabs.entries()) {
     activateSiteTab(siteTabs[target]);
   });
 }
-window.addEventListener("hashchange", showSiteTab);
+window.addEventListener("hashchange", () => {
+  const studio = document.getElementById("studio");
+  const wasHidden = studio.hidden;
+  showSiteTab();
+  // A link to a hidden studio section needs a new scroll target after the tab opens.
+  const target = document.getElementById(location.hash.slice(1));
+  if (wasHidden && target !== studio && studio.contains(target)) target.scrollIntoView();
+});
 showSiteTab();
