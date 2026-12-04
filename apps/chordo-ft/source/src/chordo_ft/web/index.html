@@ -5,13 +5,15 @@
   <meta name="theme-color" content="#17372f"><title>Generative Music · Lalten</title>
   <link rel="stylesheet" href="./ui/style.css">
   <script defer src="./ui/music.js"></script>
+  <script defer src="./ui/study.js"></script>
 </head>
 <body>
   <main>
     <header><a href="https://lalten.org/">Lalten</a><a href="./docs">API docs ↗</a></header>
     <h1>Generative <em>Music</em></h1>
-    <p class="intro">Choose a key and a mood. ChordCraft writes the harmony for a slow ambient loop.</p>
-    <section class="player" aria-label="Ambient player">
+    <p class="intro">Generate an ambient chord loop, then explore how harmony changes when the tonic stays put.</p>
+    <nav class="study-nav" aria-label="On this page"><a href="#player">Loop generator</a><a href="#harmony">Seven modes on C</a><a href="#compare">Compare model outputs</a></nav>
+    <section id="player" class="player" aria-label="Ambient player">
       <div class="player-head"><h2>Chord progression</h2><span id="position"></span></div>
       <div id="score" aria-label="Chord sequence"></div>
       <div class="transport">
@@ -29,11 +31,27 @@
       <button id="generate" type="submit">Generate phrase ↗</button>
     </form>
     <p id="status" role="status" aria-live="polite"></p>
-    <section class="listening-notes" id="harmony" aria-labelledby="harmony-title">
-      <h2 id="harmony-title">Why the moods sound modal</h2>
-      <p>ChordCraft learned to predict the next chord in a song chart. It learned changes relative to the home note, so the same move works in any key. The mood labels came from hand-picked progressions and rules about harmony and genre. Choosing a mood shifts the odds of what comes next.</p>
-      <p>Listen to two loops in D minor. The <strong>tense</strong> one goes Gm → F → E♭ → Dm. That last half step down to D gives it a Phrygian pull. The <strong>dreamy</strong> one goes Dm → F → C → G. The B natural in G major gives the loop a Dorian lift. In D major, a dreamy loop can hint at Lydian with a raised fourth (G♯), or Mixolydian with a lowered seventh (C natural). It can also stay in key and get its floating sound from a suspended chord.</p>
-      <p class="examples"><a href="./play?key=D&amp;mode=minor&amp;mood=tense&amp;length=4&amp;seed=0" target="_blank" rel="noopener">Hear tense in Strudel ↗</a><a href="./play?key=D&amp;mode=minor&amp;mood=dreamy&amp;length=4&amp;seed=0" target="_blank" rel="noopener">Hear dreamy in Strudel ↗</a></p>
+    <section class="study-section" id="harmony" aria-labelledby="harmony-title">
+      <h2 id="harmony-title">Seven modes on C</h2>
+      <p class="study-intro">Keep C in your ear as home. These are <strong>parallel modes</strong>. C major is the reference, and each mode changes some of its pitches. If you kept the white keys and moved home from C to D, you’d be hearing the <em>relative</em> Dorian mode on D.</p>
+      <p>The third tells you the family. E gives C a major tonic in Lydian, Ionian and Mixolydian. E♭ gives it a minor tonic in Dorian, Aeolian and Phrygian. Locrian also has E♭, but its G♭ makes the tonic triad diminished.</p>
+      <p>Listen down the page from Lydian to Locrian. Each step lowers just one scale degree. For a close comparison, play Dorian and then Aeolian. The two chord loops differ by a single note.</p>
+      <p class="guide-key">Each written example starts and ends on its tonic chord. Play the scale to locate the color tone, then the four chords to hear it in context. Roman numerals measure roots from C major throughout. Lowercase indicates a minor third and <span aria-label="half diminished">ø</span> means half-diminished.</p>
+      <div id="mode-families"></div>
+    </section>
+    <section class="study-section" id="compare" aria-labelledby="compare-title">
+      <h2 id="compare-title">What ChordCraft plays in C</h2>
+      <p class="study-intro">Read across a row to change the model’s major/minor setting while holding mood fixed. Read down a column to change mood. Every cell uses the same seed, four chords, and an unrestricted genre. All auditions use the same sound and timing as the mode examples.</p>
+      <p>ChordCraft learned to predict chord roots and qualities relative to the tonic. Its training phrases were tagged by matching progressions and applying rules about harmony and genre. Major and minor are its two mode settings. A name like <em>Dorian</em> below describes one way to hear an output.</p>
+      <form id="compare-form">
+        <label>Shared seed<input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
+        <label>Moods<select name="scope"><option value="four">Four contrasts</option><option value="all">All ten settings</option></select></label>
+        <button type="submit">Compare</button><button type="button" id="new-seed">New seed</button>
+      </form>
+      <p id="compare-status" role="status" aria-live="polite"></p>
+      <p class="guide-key">A scale fit includes every note in the sounding chords. Short loops can fit several scales or suggest another home. “Mixed” means the notes spill outside all seven parallel modes on C. In seed 37, compare the D major chord under Dreamy with the two diminished sevenths under Tense.</p>
+      <div id="model-examples"></div>
+      <p class="study-sources">Further reading · <a href="https://viva.pressbooks.pub/openmusictheory/chapter/diatonic-modes/">Diatonic modes</a> · <a href="https://github.com/ckeen302/ChordCraft/blob/d15d60d4f494724e979086d75bd1c3303dc552cd/backend/chordcraft/data/moods.py">ChordCraft’s mood labels</a></p>
     </section>
     <footer><a href="https://huggingface.co/ckeen302/chordcraft-chord-transformer">ChordCraft</a> · trained on <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon">Chordonomicon</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></footer>
   </main>

@@ -32,9 +32,34 @@ select {width:100%; padding:9px 5px; color:var(--ink); background:transparent; b
 #generate {color:white; background:var(--ink); white-space:nowrap}
 :focus-visible {outline:3px solid #dc9549; outline-offset:3px}
 #status {min-height:1.4em; margin:10px 0; font-size:.86rem}
-.listening-notes {border-top:1px solid var(--line); padding:22px 0 17px}
-.listening-notes h2 {font-size:1.5rem}
-.listening-notes p {max-width:70ch; margin:9px 0; line-height:1.6}
-.examples {display:flex; flex-wrap:wrap; gap:4px 20px; font-size:.86rem}
+.study-nav {display:flex; flex-wrap:wrap; gap:6px 24px; margin:-5px 0 22px; font-size:.9rem}
+.study-section {border-top:1px solid var(--line); padding:30px 0 20px; scroll-margin-top:12px}
+.study-section h2 {font-size:clamp(1.85rem,4vw,2.6rem); letter-spacing:-.035em; line-height:1.15}
+.study-section > p {max-width:74ch; margin:12px 0; line-height:1.55}
+.study-intro {font-size:1.06rem}
+.guide-key,.study-sources {color:#496355; font-size:.9rem}
+.mode-family {margin-top:26px}
+.family-name {display:flex; align-items:baseline; gap:18px; margin:0; padding:8px 12px; background:#e2e8d8; font-size:1rem}
+.triad {font:normal .9rem Georgia,serif}
+.mode-row {display:grid; grid-template-columns:minmax(160px,1fr) minmax(0,2.25fr); gap:20px; padding:17px 8px; border-bottom:1px solid var(--line)}
+.mode-id h4,.mood-title {margin:0; font:500 1.4rem Georgia,serif}
+.scale-spelling,.degree-formula,.roman {margin:4px 0; font-size:.91rem; word-spacing:.12em}
+.degree-formula,.roman {color:#52665a; font-size:.83rem}
+.changes {font:500 1.22rem/1.4 Georgia,serif; margin:0}
+.ear {font-size:.95rem; line-height:1.48; margin:7px 0 10px}
+.auditions {display:flex; gap:8px; flex-wrap:wrap}
+.audition,#new-seed {padding:5px 10px; font-size:.82rem; background:transparent; border:1px solid #9cab93; color:var(--ink)}
+.audition[aria-pressed=true] {background:var(--ink); color:var(--light)}
+#compare-form {flex-wrap:wrap; align-items:end; gap:9px 12px}
+#compare-form input {box-sizing:border-box; width:11em; font:inherit; border:1px solid #a8b3a1; padding:9px; border-radius:5px; background:transparent; color:var(--ink)}
+#compare-form button {padding:9px 15px}
+#compare-form button[type=submit] {background:var(--ink); color:white}
+#compare-status {color:#52665a; font-size:.85rem}
+.comparison-row {display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:21px 0}
+.mood-title {grid-column:1/-1; text-transform:capitalize}
+.sample {min-width:0; padding:15px; border:1px solid var(--line); border-radius:9px; background:#fbfaf3}
+.input-label {font:650 .8rem system-ui,sans-serif; color:#52665a; margin:0 0 7px}
+.scale-fit {font-size:.85rem; margin:8px 0; color:#345844}
+@media(max-width:600px){.mode-row{grid-template-columns:1fr;gap:7px}.comparison-row{grid-template-columns:1fr}.sample{padding:12px}.study-nav{gap:6px 16px}.mode-family{margin-top:18px}#compare-form{display:flex}}
 footer {border-top:1px solid var(--line); padding-top:13px; color:#52665a}
 @media(max-width:600px){main{width:calc(100% - 28px);padding-top:14px}h1{margin-top:25px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}form{display:grid}.transport{gap:8px}.transport a{font-size:.8rem}.bar{flex-basis:48px}}

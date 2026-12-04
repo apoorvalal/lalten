@@ -2,7 +2,7 @@
 
 The generator samples Caden Keen's quantized ChordCraft model on CPU and returns chord names, Strudel code, and a playable URL. The web app draws and plays the phrase on the page. Open in Strudel loads the same voicings in the Strudel editor. [Web app](https://lalten.org/generativemusic/) · [API controls](https://lalten.org/generativemusic/docs)
 
-The self-contained CPython 3.12 x86-64 archive is at `/root/lalten/apps/chordo-ft/release.pyz`. Its SHA-256 is `1c565f5a5116c6e868fbd959ac0088b66484db8d30b21682249734d04df2b5c5`. The full uv project, interface, model credits, and rebuild script are in the adjacent `source/` directory. Run `bash scripts/build-release.sh` from that directory to rebuild. ChordCraft revision `403638cb3da538df18e9a2ee1c3362f1d62a6649` and the Chordonomicon training data use CC BY-NC 4.0. [Model and license](https://huggingface.co/ckeen302/chordcraft-chord-transformer)
+The self-contained CPython 3.12 x86-64 archive is at `/root/lalten/apps/chordo-ft/release.pyz`. Its SHA-256 is `e01deedf3410733095206dd397e14278247d07b7684571aab81ebe31fcc124a8`. The full uv project, interface, model credits, and rebuild script are in the adjacent `source/` directory. Run `bash scripts/build-release.sh` from that directory to rebuild. ChordCraft revision `403638cb3da538df18e9a2ee1c3362f1d62a6649` and the Chordonomicon training data use CC BY-NC 4.0. [Model and license](https://huggingface.co/ckeen302/chordcraft-chord-transformer)
 
 ## Operate
 

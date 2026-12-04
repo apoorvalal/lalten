@@ -9,6 +9,7 @@ const link = document.querySelector("#strudel");
 const generateButton = document.querySelector("#generate");
 const chordSeconds = 8;
 let phrase, audio, playback;
+let studyAudio, audioAction = 0;
 
 function options(name, values, initial) {
   const select = form.elements.namedItem(name);
@@ -43,17 +44,18 @@ function draw() {
   position.textContent = phrase.chords.length + " chords";
 }
 
-function soundChord(notes, time, destination) {
+function soundChord(notes, time, destination, duration = chordSeconds) {
+  const release = Math.min(2.8, duration * .35);
   const filter = audio.createBiquadFilter();
   filter.type = "lowpass";
   filter.frequency.setValueAtTime(650, time);
-  filter.frequency.linearRampToValueAtTime(1400, time + 4);
-  filter.frequency.linearRampToValueAtTime(500, time + chordSeconds + 2);
+  filter.frequency.linearRampToValueAtTime(1400, time + duration / 2);
+  filter.frequency.linearRampToValueAtTime(500, time + duration + release);
   const envelope = audio.createGain();
   envelope.gain.setValueAtTime(0, time);
-  envelope.gain.linearRampToValueAtTime(.33 / notes.length, time + 1);
-  envelope.gain.setValueAtTime(.33 / notes.length, time + chordSeconds);
-  envelope.gain.exponentialRampToValueAtTime(.0001, time + chordSeconds + 2.8);
+  envelope.gain.linearRampToValueAtTime(.33 / notes.length, time + Math.min(1, duration * .12));
+  envelope.gain.setValueAtTime(.33 / notes.length, time + duration);
+  envelope.gain.exponentialRampToValueAtTime(.0001, time + duration + release);
   filter.connect(envelope).connect(destination);
   let remaining = notes.length;
   for (const midi of notes) {
@@ -69,7 +71,7 @@ function soundChord(notes, time, destination) {
       }
     };
     osc.start(time);
-    osc.stop(time + chordSeconds + 3);
+    osc.stop(time + duration + release + .1);
   }
 }
 
@@ -114,13 +116,49 @@ function stop() {
   play.setAttribute("aria-pressed", "false");
 }
 
+function stopStudy() {
+  if (!studyAudio) return;
+  const {output, button, timer, label} = studyAudio;
+  clearTimeout(timer);
+  output.gain.linearRampToValueAtTime(0, audio.currentTime + .04);
+  setTimeout(() => output.disconnect(), 60);
+  button.textContent = label;
+  button.setAttribute("aria-pressed", "false");
+  studyAudio = undefined;
+}
+
+async function audition(button, events, duration) {
+  const action = ++audioAction;
+  const toggleOff = studyAudio?.button === button;
+  stopStudy();
+  stop();
+  if (toggleOff) return;
+  try {
+    audio ??= new AudioContext();
+    await audio.resume();
+    if (action !== audioAction) return;
+    const output = audio.createGain();
+    output.connect(audio.destination);
+    const origin = audio.currentTime + .03;
+    events.forEach((notes, i) => soundChord(notes, origin + i * duration, output, duration));
+    const timer = setTimeout(stopStudy, 1000 * (duration * events.length + duration * .35 + .05));
+    studyAudio = {output, timer, button, label: button.textContent};
+    button.textContent = "■ Stop";
+    button.setAttribute("aria-pressed", "true");
+  } catch {
+    button.insertAdjacentText("afterend", " Audio unavailable.");
+  }
+}
+
 play.addEventListener("click", async () => {
+  const action = ++audioAction;
+  stopStudy();
   if (playback) return stop();
   play.disabled = true;
   try {
     audio ??= new AudioContext();
     await audio.resume();
-    if (!playback) start();
+    if (action === audioAction && !playback) start();
   } catch {
     statusLine.textContent = "Audio could not start. Try Play again or open the phrase in Strudel.";
   } finally {
@@ -156,6 +194,10 @@ form.addEventListener("submit", event => {
   event.preventDefault();
   generate(null);
 });
-window.addEventListener("pagehide", stop);
+window.addEventListener("pagehide", () => {
+  audioAction++;
+  stopStudy();
+  stop();
+});
 const seed = new URLSearchParams(location.search).get("seed");
 generate(seed !== null && /^\d{1,10}$/.test(seed) && Number(seed) <= 4294967295 ? seed : null);

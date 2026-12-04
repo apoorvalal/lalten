@@ -22,6 +22,8 @@ curl 'http://127.0.0.1:8000/generate?key=D&mode=minor&mood=dreamy&length=4&seed=
 
 Both `/generate` and `/play` take the same controls. Choose 2–16 chords, a tonic, a mode, a mood, and an optional genre from the model's vocabulary. Omitting the seed samples a fresh phrase. The JSON response includes the chosen seed. `/health` becomes available after the model loads.
 
+The [parallel-mode guide](https://lalten.org/generativemusic/#harmony) has playable scales and four-chord studies for all seven modes on C. The [comparison grid](https://lalten.org/generativemusic/#compare) generates four-chord phrases in C with a shared seed across major and minor inputs and up to ten mood settings. Each scale fit uses the pitches in the returned MIDI voicings.
+
 ## Run from source or rebuild
 
 ```sh
