@@ -226,10 +226,12 @@ window.addEventListener("pagehide", () => {
   stopStudy();
   stop();
 });
-const query = new URLSearchParams(location.search);
-const seed = query.get("seed");
-if (!query.has("practice") && seed !== null) {
-  generate(/^\d{1,10}$/.test(seed) && Number(seed) <= 4294967295 ? seed : null);
-} else {
-  loadPractice(query.get("practice"), query.get("key"), Number(query.get("bpm")));
+function loadInitialTrack() {
+  const query = new URLSearchParams(location.search);
+  const seed = query.get("seed");
+  if (!query.has("practice") && seed !== null) {
+    generate(/^\d{1,10}$/.test(seed) && Number(seed) <= 4294967295 ? seed : null);
+  } else {
+    loadPractice(query.get("practice"), query.get("key"), Number(query.get("bpm")));
+  }
 }

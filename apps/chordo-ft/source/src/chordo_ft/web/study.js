@@ -200,5 +200,3 @@ document.querySelector("#new-seed").addEventListener("click", () => {
   studyForm.elements.namedItem("seed").value = crypto.getRandomValues(new Uint32Array(1))[0];
   compare();
 });
-renderModes();
-compare();
