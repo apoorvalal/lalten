@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17372f"><title>RoboEno · Lalten</title>
+  <meta property="og:title" content="RoboEno">
+  <meta property="og:image" content="https://lalten.org/generativemusic/ui/roboeno.webp">
+  <meta property="og:image:alt" content="A bald profile drawn in map contours on cream paper.">
+  <link rel="stylesheet" href="./ui/style.css?v=c9f14244">
+  <script defer src="./ui/sound.js?v=a1400d30"></script>
+  <script defer src="./ui/practice.js?v=5f0cdf0b"></script>
+  <script defer src="./ui/music.js?v=4ceb0e4f"></script>
+  <script defer src="./ui/background.js?v=e79bbd8d"></script>
+  <script defer src="./ui/study.js?v=2a996430"></script>
+  <script defer src="./ui/tabs.js?v=4eaa4f51"></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <a class="home-link" href="https://lalten.org/">Lalten</a>
+      <div class="site-tabs" role="tablist" aria-label="RoboEno">
+        <a id="studio-tab" role="tab" aria-controls="studio" aria-selected="true" href="#studio">Backing tracks</a>
+        <a id="learn-tab" role="tab" aria-controls="learn" aria-selected="false" href="#learn">Harmony lab</a>
+        <a id="how-tab" role="tab" aria-controls="how-it-runs" aria-selected="false" href="#how-it-runs">How it runs</a>
+      </div>
+      <nav class="study-nav" aria-label="Harmony lab sections" hidden>
+        <a href="#phrase-lab">Phrase generator</a>
+        <a href="#harmony">Seven modes on C</a>
+        <a href="#compare">Compare outputs</a>
+      </nav>
+      <a class="docs-link" href="./docs">API docs ↗</a>
+    </header>
+    <div class="cover">
+      <h1>RoboEno</h1>
+      <p class="intro">Improvise over a changing ambient score. Carry a motif through a repeating form, or let two arpeggios drift apart.</p>
+      <img src="./ui/roboeno.webp" width="960" height="640" fetchpriority="high" alt="A bald profile emerges from blue contour lines, sage landforms, and a single circuit trace.">
+    </div>
+    <div id="studio" role="tabpanel" aria-labelledby="studio-tab" tabindex="0">
+    <section id="player" class="player" aria-label="Ambient player">
+      <div class="player-head"><h2 id="score-title">Chord progression</h2><span id="position"></span></div>
+      <div class="practice-actions">
+        <button type="button" id="play" disabled aria-pressed="false">▶ Play loop</button>
+        <button type="button" id="screen-play" disabled aria-expanded="false" aria-controls="screen-panel">Screen-off loop</button>
+        <button type="button" id="random-track">Random track</button>
+        <label><input type="checkbox" id="lock-key"> Keep selected key</label>
+      </div>
+      <div id="screen-panel" hidden>
+        <audio id="screen-audio" controls loop playsinline preload="auto" aria-label="Screen-off backing track" hidden></audio>
+        <span id="screen-status" role="status"></span>
+      </div>
+      <form id="track-config" class="track-fields" aria-label="Backing track settings">
+        <label>Harmony<select id="track-harmony" name="harmony"><option value="model">ChordCraft</option><option value="coltrane">Coltrane</option><option value="bird">Bird</option></select></label>
+        <label>Form <select id="track-form" name="form">
+          <option value="random">Surprise me</option>
+          <option value="AABA">AABA · Song form</option><option value="AB">AB · Binary</option><option value="ABA">ABA · Ternary</option><option value="ABAB">ABAB · Alternating</option><option value="AABB">AABB · Repeated binary</option>
+          <option value="ABAC">ABAC · Two endings</option><option value="ABACA">ABACA · Five-part rondo</option><option value="ABACABA">ABACABA · Seven-part rondo</option><option value="ABCBA">ABCBA · Arch</option><option value="ABCD">ABCD · Four sections</option>
+        </select></label>
+        <label>Key<select id="track-key" name="key"></select></label>
+        <label>Mode<select id="track-mode" name="mode"><option value="">Auto</option><option>major</option><option>minor</option></select></label>
+        <label>Mood<select id="track-mood" name="mood"><option value="">Vary by section</option></select></label>
+        <label>Genre<select id="track-genre" name="genre"><option value="">Random</option></select></label>
+        <label>Bars per section<select id="track-length" name="length"><option value="">4 or 8</option></select></label>
+      </form>
+      <div class="sound-controls" aria-label="Playback controls">
+        <div class="tempo-controls">
+          <label>Tempo (BPM)<input id="tempo" type="number" min="20" max="180" step="1" value="60"></label>
+          <label class="click-control"><input type="checkbox" id="click-track"> Metronome</label>
+        </div>
+        <label>Texture<select id="texture"><option value="pad">Sustained pad</option><option value="arps">Pad + twin arps</option></select></label>
+        <label>Voicing<select id="voicing"><option value="original">Voice-led</option><option value="close">Close position</option><option value="open">Open position</option></select></label>
+        <div class="doublings"><label><input type="checkbox" id="bass-octave"> Bass octave</label><label><input type="checkbox" id="top-octave"> Upper octave</label></div>
+        <div class="sound-mixers">
+          <label class="slide-control">Reverb <output id="room-value" for="reverb">20%</output><input type="range" id="reverb" min="0" max="100" step="1" value="20"></label>
+          <label class="slide-control phase-control"><span class="phase-dial" aria-hidden="true"></span><span>Reich knob</span> <output id="phase-value" for="reich">+0.00%</output><input type="range" id="reich" min="0" max="2" step="0.05" value="0" aria-describedby="phase-help"></label>
+          <label class="slide-control phase-control mix-control"><span class="phase-dial" aria-hidden="true"></span><span>Pad / arp mix</span> <output id="mix-value" for="mix">60 / 40</output><input type="range" id="mix" aria-label="Pad / arp mix" min="0" max="100" step="1" value="40" aria-describedby="phase-help"></label>
+        </div>
+        <p id="phase-help">Turn either knob to layer twin arpeggios over the chords. The pad follows the chart. Reich sets how fast the right arp pulls ahead. Turn the mix left for more pad or right for more arps.</p>
+      </div>
+      <p id="practice-summary" hidden></p>
+      <div id="practice-cues" hidden>
+        <div><span>Current chord</span><strong id="current-chord"></strong></div>
+        <div><span>Chord tones</span><strong id="current-tones"></strong></div>
+        <div id="center-cue" hidden><span>Key center</span><strong id="current-center"></strong></div>
+        <div><span>Up next</span><strong id="next-chord"></strong></div>
+      </div>
+      <div id="score" aria-label="Chord sequence"></div>
+      <p id="bridge-tip" hidden></p>
+      <div id="practice-tools">
+        <a id="replay-track">Link to this track</a>
+        <a id="strudel" target="_blank" rel="noopener" hidden>Open in Strudel ↗</a>
+      </div>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <details id="practice-export" hidden>
+      <summary>Arrangement &amp; Strudel code</summary>
+      <p id="sample-settings"></p>
+      <textarea id="track-code" aria-label="Strudel arrangement" readonly spellcheck="false"></textarea>
+      <button type="button" id="copy-track">Copy code</button>
+    </details>
+    </div>
+    <div id="learn" role="tabpanel" aria-labelledby="learn-tab" tabindex="0" hidden>
+      <section class="study-section phrase-lesson" id="phrase-lab" aria-labelledby="phrase-title">
+        <h1 id="phrase-title">Chord phrase generator</h1>
+        <p>Listen to four chords in C, then change the key. The chord names move while the Roman numerals stay put. Change the mood with the same seed to hear how it steers the model.</p>
+        <form id="settings" aria-label="Phrase settings">
+          <label>Key<select name="key"></select></label>
+          <label>Mode<select name="mode"><option>major</option><option>minor</option></select></label>
+          <label>Mood<select name="mood"></select></label>
+          <label>Chords<select name="length"></select></label>
+          <button id="generate" type="submit">New draw</button>
+        </form>
+        <ol id="lesson-result" aria-label="Generated phrase"></ol>
+        <div class="lesson-actions">
+          <button type="button" class="audition" id="hear-lesson" aria-pressed="false" disabled>▶ Hear phrase</button>
+          <a id="lesson-studio" target="_blank" rel="noopener" hidden>Loop in studio ↗</a>
+          <span id="lesson-status" role="status"></span>
+        </div>
+      </section>
+    <section class="study-section" id="harmony" aria-labelledby="harmony-title">
+      <h2 id="harmony-title">Seven modes on C</h2>
+      <p class="study-intro">Keep C in your ear as home. These are <strong>parallel modes</strong>. C major is the reference, and each mode changes some of its pitches. If you kept the white keys and moved home from C to D, you’d be hearing the <em>relative</em> Dorian mode on D.</p>
+      <p>The third tells you the family. E gives C a major tonic in Lydian, Ionian and Mixolydian. E♭ gives it a minor tonic in Dorian, Aeolian and Phrygian. Locrian also has E♭, but its G♭ makes the tonic triad diminished.</p>
+      <p>Listen down the page from Lydian to Locrian. Each step lowers just one scale degree. For a close comparison, play Dorian and then Aeolian. The two chord loops differ by a single note.</p>
+      <p class="guide-key">Each written example starts and ends on its tonic chord. Play the scale to locate the color tone, then the four chords to hear it in context. Roman numerals measure roots from C major throughout. Lowercase indicates a minor third and <span aria-label="half diminished">ø</span> means half-diminished.</p>
+      <div id="mode-families"></div>
+    </section>
+    <section class="study-section" id="compare" aria-labelledby="compare-title">
+      <h2 id="compare-title">What ChordCraft plays in C</h2>
+      <p class="study-intro">Read across a row to change the model’s major/minor setting while holding mood fixed. Read down a column to change mood. Every cell uses the same seed, four chords, and an unrestricted genre. All auditions use the same sound and timing as the mode examples.</p>
+      <p>ChordCraft learned to predict chord roots and qualities relative to the tonic. Its training phrases were tagged by matching progressions and applying rules about harmony and genre. Major and minor are its two mode settings. A name like <em>Dorian</em> below describes one way to hear an output.</p>
+      <form id="compare-form">
+        <label>Shared seed<input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
+        <label>Moods<select name="scope"><option value="four">Four contrasts</option><option value="all">All ten settings</option></select></label>
+        <button type="submit">Compare</button><button type="button" id="new-seed">New seed</button>
+      </form>
+      <p id="compare-status" role="status" aria-live="polite"></p>
+      <p class="guide-key">A scale fit includes every note in the sounding chords. Short loops can fit several scales or suggest another home. “Mixed” means the notes spill outside all seven parallel modes on C. In seed 37, compare the D major chord under Dreamy with the two diminished sevenths under Tense.</p>
+      <div id="model-examples"></div>
+      <p class="study-sources">Further reading · <a href="https://viva.pressbooks.pub/openmusictheory/chapter/diatonic-modes/">Diatonic modes</a> · <a href="https://github.com/ckeen302/ChordCraft/blob/d15d60d4f494724e979086d75bd1c3303dc552cd/backend/chordcraft/data/moods.py">ChordCraft’s mood labels</a></p>
+    </section>
+    </div>
+    <article id="how-it-runs" hidden role="tabpanel" aria-labelledby="how-tab" tabindex="0">
+      <h2>How RoboEno makes the music</h2>
+      <p class="deploy-intro">Lalten’s server writes the chord chart and serves the player. When you press <strong>Play</strong>, your browser makes the sound using Web Audio. Strudel enters the picture when you choose <strong>Open in Strudel</strong> to edit and play the score in its own browser tab.</p>
+      <dl class="release-sizes">
+        <div><dt>Quantized model</dt><dd>15.1 MB</dd></div>
+        <div><dt>Packaged app</dt><dd>59 MB</dd></div>
+        <div><dt>Service memory limit</dt><dd>384 MiB</dd></div>
+      </dl>
+      <section class="deploy-step">
+        <h3>What the model writes</h3>
+        <div><p>Caden Keen trained ChordCraft, a 14.3-million-parameter transformer, on chord charts from Chordonomicon. RoboEno uses those published weights. Given a mode, mood, genre and phrase length, the model predicts one chord at a time. Each prediction gives a root relative to the tonic and a chord quality.</p>
+          <p>With <strong>ChordCraft</strong> selected, press <strong>Random track</strong> and Lalten runs the model once per chord in each distinct section. Choose a form, key, major or minor mode, mood, genre and 2–16 bars per section. Choose a mood to apply it throughout, or use <strong>Vary by section</strong> for contrasting phrases. In the C-major AABA example, eight bars of A and eight of B fill a 32-bar chart because each A uses the same notes. The opening two predictions are a major seventh on the tonic and a major triad five semitones above it. In C that gives you <strong>Cmaj7 → F</strong>. In G it gives you <strong>Gmaj7 → C</strong>.</p>
+          <p>The <strong>Harmony</strong> menu also has two practice challenges. Coltrane moves between key centers a major third apart every two bars. In the <a href="?practice=37&amp;key=C&amp;harmony=coltrane&amp;form=ABA&amp;length=2&amp;bpm=72#player">six-bar Coltrane study</a>, land on E over Cmaj9, C over A♭6, then G♯ over Emaj7. Each is the third of the new tonic. With an odd number of bars, the last center gets a three-bar ii–V–I cadence. Bird draws a fresh root and chord quality independently on every bar, so even two adjacent chords on the same root are possible. Section letters mark your place in these drills. ChordCraft supplies the progressions in the model setting.</p>
+          <p>The server voices the chords and returns their names, MIDI note numbers, and a basic Strudel score.</p>
+          <p class="deploy-links"><a href="./practice?key=C&amp;seed=37">Inspect the chart and voicings (JSON)</a> · <a href="https://huggingface.co/ckeen302/chordcraft-chord-transformer">ChordCraft model card</a> · <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon">Training data</a></p>
+        </div>
+      </section>
+      <section class="deploy-step">
+        <h3>What you hear on Lalten</h3>
+        <div><p>After the four-beat practice count-in, RoboEno’s JavaScript reads the MIDI pitches and plays them with triangle-wave oscillators in your browser. Once the chart has loaded, it can loop with the network disconnected. Tempo (20–180 BPM), reverb, close or open voicings, and bass or upper octave doublings all act on that same chart as you play.</p>
+          <p>For a locked phone, tap <strong>Screen-off loop</strong>. Your browser renders the current mix into a local stereo recording and hands it to the native audio player. It starts on bar one. You can pause or resume from the lock screen, and the chart follows when you return. If the browser asks for a second tap, press Play in the audio controls. With Reich drift, short charts run several times before the recording loops and the arps realign.</p>
+          <p>With <strong>Pad + twin arps</strong>, the pad lands on the written chord at each downbeat. The left arp plays eighth notes in time. The <strong>Reich knob</strong> lets the right arp run up to 2% faster. At +0.75%, it gains almost an eighth note over 16 bars. The pad still marks the chord changes.</p>
+          <p>The <strong>Pad / arp mix</strong> starts at 60% pad and 40% arps for a new blend. Turn it toward the pad to hear the harmony more clearly as you solo. The arps keep their place while you adjust the balance.</p>
+          <p class="deploy-links"><a href="?practice=37&amp;key=C&amp;bpm=48&amp;texture=arps&amp;reich=0.75&amp;mix=40&amp;reverb=35&amp;voicing=open#player">Hear the C-major example at 48 BPM</a></p>
+        </div>
+      </section>
+      <section class="deploy-step">
+        <h3>Where Strudel comes in</h3>
+        <div><p>The Lalten player runs independently of Strudel. Open <strong>Arrangement &amp; Strudel code</strong> to see the text RoboEno builds in your browser from the current voicings, tempo, reverb, mix and drift. In the example, <code>setcpm(48 / 4)</code> gives each four-beat bar one cycle. Only the right arp gets <code>.fast(1.0075)</code>.</p>
+          <p><strong>Open in Strudel</strong> puts that text after the <code>#</code> in a link to <code>strudel.cc</code>. The new tab loads Strudel’s editor and reads the score from the link. When you press Play there, Strudel’s transpiler and scheduler run in that tab. Its synth and reverb give the same written parts their own sound. The practice count-in, metronome and chord cues belong to RoboEno.</p>
+          <p>To practice here again, use <strong>Link to this track</strong>. That link takes you back to Lalten, where the seed recreates the chart and the player restores your sound settings.</p>
+          <p class="deploy-links"><a href="https://strudel.cc/technical-manual/repl/">How Strudel evaluates and plays a pattern</a></p>
+        </div>
+      </section>
+      <section class="deploy-step">
+        <h3>What ships to the runner</h3>
+        <div><p>The full-precision ChordCraft checkpoint is 57.2 MB. We use the publisher’s ONNX export, which stores many of the weights as 8-bit integers and takes up just 15.1 MB. ONNX Runtime loads it once at startup and uses its CPU backend with one thread per operation.</p>
+          <p>On the build machine, the release script verifies the model checksum and downloads the pinned ONNX export if needed. Then <code>uv</code> builds the app and installs the exact dependency versions in its lockfile. <code>shiv</code> bundles those libraries, the model, its chord vocabulary and the web player into a single Python archive. That 59 MB file is the release we copy to Hetzner.</p>
+          <details class="build-example">
+            <summary>Build and run the release</summary>
+            <p>From the RoboEno project on x86-64 Linux with <code>uv</code> and CPython 3.12, build the archive and start a local player.</p>
+            <pre><code>bash scripts/build-release.sh
+python3.12 dist/chordo-ft-cp312-linux-x86_64.pyz</code></pre>
+            <p>Visit <code>http://127.0.0.1:8000/</code> to play. On first launch, shiv extracts the bundled libraries to a writable cache. Subsequent starts reuse that copy. <a href="https://shiv.readthedocs.io/en/latest/#bootstrapping">How shiv starts an archive</a></p>
+          </details>
+        </div>
+      </section>
+      <section class="deploy-step">
+        <h3>How it reaches the site</h3>
+        <div><p>The VPS has three virtual CPUs. On the runner, <code>systemd</code> starts the archive with Python 3.12, restarts it after a failure and caps the service at 384 MiB of memory. Inside the process, Uvicorn serves the FastAPI app. Nginx accepts HTTPS requests at <code>/generativemusic/</code> and passes them to that process over a local connection.</p>
+          <p>To deploy an update, we copy the new archive to the runner, check its checksum, put it in place and restart the service. We check that the model is ready and that a fixed seed still produces the expected chords. You can inspect both responses.</p>
+          <p class="deploy-links"><a href="./health">Model health (JSON)</a> · <a href="./generate?key=D&amp;mode=minor&amp;mood=dreamy&amp;length=4&amp;seed=42">Seeded phrase (JSON)</a></p>
+        </div>
+      </section>
+    </article>
+    <footer><a href="https://huggingface.co/ckeen302/chordcraft-chord-transformer">ChordCraft</a> · trained on <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon">Chordonomicon</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></footer>
+  </main>
+</body>
+</html>

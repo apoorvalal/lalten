@@ -1,0 +1,30 @@
+[Unit]
+Description=ChordCraft ambient Strudel generator
+After=network.target
+
+[Service]
+DynamicUser=yes
+CacheDirectory=chordo-ft
+CacheDirectoryMode=0700
+WorkingDirectory=/app
+BindReadOnlyPaths=/root/lalten/apps/chordo-ft:/app
+Environment=SHIV_ROOT=/var/cache/chordo-ft
+Environment=SHIV_ENTRY_POINT=uvicorn.main:main
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1
+ExecStart=/usr/bin/python3.12 /app/release.pyz chordo_ft.api:app --host 127.0.0.1 --port 8763 --root-path /generativemusic --limit-concurrency 12
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=384M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target
