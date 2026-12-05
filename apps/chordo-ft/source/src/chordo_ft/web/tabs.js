@@ -1,10 +1,13 @@
 "use strict";
 
 const siteTabs = [...document.querySelectorAll(".site-tabs [role=tab]")];
-let studioLoaded = false;
+let studioLoaded = false, labLoaded = false;
 
 function showSiteTab() {
-  const section = location.hash === "#how-it-runs" ? "how-it-runs" : "studio";
+  const target = document.getElementById(location.hash.slice(1));
+  const section = target?.closest("[role=tabpanel]")?.id || "studio";
+  document.querySelector(".cover").hidden = section === "learn";
+  document.querySelector(".study-nav").hidden = section !== "learn";
   for (const tab of siteTabs) {
     const panel = document.getElementById(tab.getAttribute("aria-controls"));
     const active = panel.id === section;
@@ -14,8 +17,12 @@ function showSiteTab() {
   }
   if (section === "studio" && !studioLoaded) {
     studioLoaded = true;
-    renderModes();
     loadInitialTrack();
+  }
+  if (section === "learn" && !labLoaded) {
+    labLoaded = true;
+    renderModes();
+    loadLesson();
     compare();
   }
 }
@@ -40,12 +47,10 @@ for (const [index, tab] of siteTabs.entries()) {
     activateSiteTab(siteTabs[target]);
   });
 }
-window.addEventListener("hashchange", () => {
-  const studio = document.getElementById("studio");
-  const wasHidden = studio.hidden;
+function openHash() {
   showSiteTab();
-  // A link to a hidden studio section needs a new scroll target after the tab opens.
   const target = document.getElementById(location.hash.slice(1));
-  if (wasHidden && target !== studio && studio.contains(target)) target.scrollIntoView();
-});
-showSiteTab();
+  if (target?.parentElement.closest("[role=tabpanel]")) target.scrollIntoView();
+}
+window.addEventListener("hashchange", openHash);
+openHash();

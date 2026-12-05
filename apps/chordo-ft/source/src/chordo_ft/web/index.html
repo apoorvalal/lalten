@@ -6,25 +6,26 @@
   <meta property="og:title" content="RoboEno">
   <meta property="og:image" content="https://lalten.org/generativemusic/ui/roboeno.webp">
   <meta property="og:image:alt" content="A bald profile drawn in map contours on cream paper.">
-  <link rel="stylesheet" href="./ui/style.css?v=528ff91e">
+  <link rel="stylesheet" href="./ui/style.css?v=3d1c8dd5">
   <script defer src="./ui/sound.js?v=9fa8ead3"></script>
-  <script defer src="./ui/practice.js?v=8d8a9bf9"></script>
-  <script defer src="./ui/music.js?v=50b244a0"></script>
-  <script defer src="./ui/study.js"></script>
-  <script defer src="./ui/tabs.js?v=522aa927"></script>
+  <script defer src="./ui/practice.js?v=557dcc67"></script>
+  <script defer src="./ui/music.js?v=001ac6a2"></script>
+  <script defer src="./ui/study.js?v=2a996430"></script>
+  <script defer src="./ui/tabs.js?v=4eaa4f51"></script>
 </head>
 <body>
   <main>
     <header class="masthead">
       <a class="home-link" href="https://lalten.org/">Lalten</a>
       <div class="site-tabs" role="tablist" aria-label="RoboEno">
-        <a id="studio-tab" role="tab" aria-controls="studio" aria-selected="true" href="#studio">Music studio</a>
+        <a id="studio-tab" role="tab" aria-controls="studio" aria-selected="true" href="#studio">Backing tracks</a>
+        <a id="learn-tab" role="tab" aria-controls="learn" aria-selected="false" href="#learn">Harmony lab</a>
         <a id="how-tab" role="tab" aria-controls="how-it-runs" aria-selected="false" href="#how-it-runs">How it runs</a>
       </div>
-      <nav class="study-nav" aria-label="Studio sections">
-        <a href="#player">Solo practice</a>
+      <nav class="study-nav" aria-label="Harmony lab sections" hidden>
+        <a href="#phrase-lab">Phrase generator</a>
         <a href="#harmony">Seven modes on C</a>
-        <a href="#compare">Compare model outputs</a>
+        <a href="#compare">Compare outputs</a>
       </nav>
       <a class="docs-link" href="./docs">API docs ↗</a>
     </header>
@@ -39,14 +40,21 @@
       <div class="practice-actions">
         <button type="button" id="play" disabled aria-pressed="false">▶ Play loop</button>
         <button type="button" id="random-track">Random track</button>
-        <label>Form <select id="track-form">
+        <label><input type="checkbox" id="lock-key"> Keep selected key</label>
+      </div>
+      <form id="track-config" class="track-fields" aria-label="Backing track settings">
+        <label>Harmony<select id="track-harmony" name="harmony"><option value="model">ChordCraft</option><option value="coltrane">Coltrane</option><option value="bird">Bird</option></select></label>
+        <label>Form <select id="track-form" name="form">
           <option value="random">Surprise me</option>
           <option value="AABA">AABA · Song form</option><option value="AB">AB · Binary</option><option value="ABA">ABA · Ternary</option><option value="ABAB">ABAB · Alternating</option><option value="AABB">AABB · Repeated binary</option>
           <option value="ABAC">ABAC · Two endings</option><option value="ABACA">ABACA · Five-part rondo</option><option value="ABACABA">ABACABA · Seven-part rondo</option><option value="ABCBA">ABCBA · Arch</option><option value="ABCD">ABCD · Four sections</option>
         </select></label>
-        <label>Key <select name="key" form="settings" id="track-key"></select></label>
-        <label><input type="checkbox" id="lock-key"> Keep selected key</label>
-      </div>
+        <label>Key<select id="track-key" name="key"></select></label>
+        <label>Mode<select id="track-mode" name="mode"><option value="">Auto</option><option>major</option><option>minor</option></select></label>
+        <label>Mood<select id="track-mood" name="mood"><option value="">Vary by section</option></select></label>
+        <label>Genre<select id="track-genre" name="genre"><option value="">Random</option></select></label>
+        <label>Bars per section<select id="track-length" name="length"><option value="">4 or 8</option></select></label>
+      </form>
       <div class="sound-controls" aria-label="Playback controls">
         <label>Tempo (BPM)<input id="tempo" type="number" min="20" max="180" step="1" value="60"></label>
         <label>Texture<select id="texture"><option value="pad">Sustained pad</option><option value="arps">Pad + twin arps</option></select></label>
@@ -63,6 +71,7 @@
       <div id="practice-cues" hidden>
         <div><span>Current chord</span><strong id="current-chord"></strong></div>
         <div><span>Chord tones</span><strong id="current-tones"></strong></div>
+        <div id="center-cue" hidden><span>Key center</span><strong id="current-center"></strong></div>
         <div><span>Up next</span><strong id="next-chord"></strong></div>
       </div>
       <div id="score" aria-label="Chord sequence"></div>
@@ -75,14 +84,6 @@
         <a id="replay-track">Link to this track</a>
       </div>
     </section>
-    <form id="settings">
-      <div class="fields">
-        <label>Mode<select name="mode"><option selected>minor</option><option>major</option></select></label>
-        <label>Mood<select name="mood"></select></label>
-        <label>Chords<select name="length"></select></label>
-      </div>
-      <button id="generate" type="submit">Generate phrase ↗</button>
-    </form>
     <p id="status" role="status" aria-live="polite"></p>
     <details id="practice-export" hidden>
       <summary>Arrangement &amp; Strudel code</summary>
@@ -90,6 +91,25 @@
       <textarea id="track-code" aria-label="Strudel arrangement" readonly spellcheck="false"></textarea>
       <button type="button" id="copy-track">Copy code</button>
     </details>
+    </div>
+    <div id="learn" role="tabpanel" aria-labelledby="learn-tab" tabindex="0" hidden>
+      <section class="study-section phrase-lesson" id="phrase-lab" aria-labelledby="phrase-title">
+        <h1 id="phrase-title">Chord phrase generator</h1>
+        <p>Listen to four chords in C, then change the key. The chord names move while the Roman numerals stay put. Change the mood with the same seed to hear how it steers the model.</p>
+        <form id="settings" aria-label="Phrase settings">
+          <label>Key<select name="key"></select></label>
+          <label>Mode<select name="mode"><option>major</option><option>minor</option></select></label>
+          <label>Mood<select name="mood"></select></label>
+          <label>Chords<select name="length"></select></label>
+          <button id="generate" type="submit">New draw</button>
+        </form>
+        <ol id="lesson-result" aria-label="Generated phrase"></ol>
+        <div class="lesson-actions">
+          <button type="button" class="audition" id="hear-lesson" aria-pressed="false" disabled>▶ Hear phrase</button>
+          <a id="lesson-studio" target="_blank" rel="noopener" hidden>Loop in studio ↗</a>
+          <span id="lesson-status" role="status"></span>
+        </div>
+      </section>
     <section class="study-section" id="harmony" aria-labelledby="harmony-title">
       <h2 id="harmony-title">Seven modes on C</h2>
       <p class="study-intro">Keep C in your ear as home. These are <strong>parallel modes</strong>. C major is the reference, and each mode changes some of its pitches. If you kept the white keys and moved home from C to D, you’d be hearing the <em>relative</em> Dorian mode on D.</p>
@@ -113,7 +133,7 @@
       <p class="study-sources">Further reading · <a href="https://viva.pressbooks.pub/openmusictheory/chapter/diatonic-modes/">Diatonic modes</a> · <a href="https://github.com/ckeen302/ChordCraft/blob/d15d60d4f494724e979086d75bd1c3303dc552cd/backend/chordcraft/data/moods.py">ChordCraft’s mood labels</a></p>
     </section>
     </div>
-    <article id="how-it-runs" role="tabpanel" aria-labelledby="how-tab" tabindex="0">
+    <article id="how-it-runs" hidden role="tabpanel" aria-labelledby="how-tab" tabindex="0">
       <h2>How RoboEno makes the music</h2>
       <p class="deploy-intro">Lalten’s server writes the chord chart and serves the player. When you press <strong>Play</strong>, your browser makes the sound using Web Audio. Strudel enters the picture when you choose <strong>Open in Strudel</strong> to edit and play the score in its own browser tab.</p>
       <dl class="release-sizes">
@@ -124,7 +144,8 @@
       <section class="deploy-step">
         <h3>What the model writes</h3>
         <div><p>Caden Keen trained ChordCraft, a 14.3-million-parameter transformer, on chord charts from Chordonomicon. RoboEno uses those published weights. Given a mode, mood, genre and phrase length, the model predicts one chord at a time. Each prediction gives a root relative to the tonic and a chord quality.</p>
-          <p>Press <strong>Random track</strong> and Lalten runs the model once per chord in each distinct section. Choose among ten forms or let the player draw one. In the C-major AABA example, eight bars of A and eight of B fill a 32-bar chart because each A uses the same notes. The opening two predictions are a major seventh on the tonic and a major triad five semitones above it. In C that gives you <strong>Cmaj7 → F</strong>. In G it gives you <strong>Gmaj7 → C</strong>.</p>
+          <p>With <strong>ChordCraft</strong> selected, press <strong>Random track</strong> and Lalten runs the model once per chord in each distinct section. Choose a form, key, major or minor mode, mood, genre and 2–16 bars per section. Choose a mood to apply it throughout, or use <strong>Vary by section</strong> for contrasting phrases. In the C-major AABA example, eight bars of A and eight of B fill a 32-bar chart because each A uses the same notes. The opening two predictions are a major seventh on the tonic and a major triad five semitones above it. In C that gives you <strong>Cmaj7 → F</strong>. In G it gives you <strong>Gmaj7 → C</strong>.</p>
+          <p>The <strong>Harmony</strong> menu also has two practice challenges. Coltrane moves between key centers a major third apart every two bars. In the <a href="?practice=37&amp;key=C&amp;harmony=coltrane&amp;form=ABA&amp;length=2&amp;bpm=72#player">six-bar Coltrane study</a>, land on E over Cmaj9, C over A♭6, then G♯ over Emaj7. Each is the third of the new tonic. With an odd number of bars, the last center gets a three-bar ii–V–I cadence. Bird draws a fresh root and chord quality independently on every bar, so even two adjacent chords on the same root are possible. Section letters mark your place in these drills. ChordCraft supplies the progressions in the model setting.</p>
           <p>The server voices the chords and returns their names, MIDI note numbers, and a basic Strudel score. Generating and returning this AABA chart took a median of 43 milliseconds across five local requests with the model already loaded.</p>
           <p class="deploy-links"><a href="./practice?key=C&amp;seed=37">Inspect the chart and voicings (JSON)</a> · <a href="https://huggingface.co/ckeen302/chordcraft-chord-transformer">ChordCraft model card</a> · <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon">Training data</a></p>
         </div>

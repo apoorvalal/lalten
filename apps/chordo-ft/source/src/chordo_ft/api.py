@@ -9,21 +9,25 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from .generator import Generator, player_url
-from .practice import Form, PracticeTrack, make_practice
+from .practice import Form, Harmony, PracticeTrack, make_practice
 
 
 Key = Literal["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb",
               "G", "G#", "Ab", "A", "A#", "Bb", "B"]
 
+Mode = Literal["major", "minor"]
+Mood = Literal["dreamy", "uplifting", "melancholic", "romantic", "nostalgic",
+               "tense", "jazz", "epic", "aggressive", "any"]
+Genre = Literal["any", "pop", "rock", "country", "alternative", "pop rock", "punk",
+                "metal", "rap", "soul", "jazz", "reggae", "electronic"]
+
 
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     key: Key = "D"
-    mode: Literal["major", "minor"] = "minor"
-    mood: Literal["dreamy", "uplifting", "melancholic", "romantic", "nostalgic",
-                  "tense", "jazz", "epic", "aggressive", "any"] = "dreamy"
-    genre: Literal["any", "pop", "rock", "country", "alternative", "pop rock", "punk",
-                   "metal", "rap", "soul", "jazz", "reggae", "electronic"] = "any"
+    mode: Mode = "minor"
+    mood: Mood = "dreamy"
+    genre: Genre = "any"
     length: int = Field(4, ge=2, le=16)
     seed: int | None = Field(None, ge=0, le=2**32 - 1)
     bpm: int = Field(30, ge=20, le=180)
@@ -83,8 +87,11 @@ def open_strudel(request: Request, settings: Annotated[Settings, Query()]):
 
 @app.get("/practice")
 def practice_track(request: Request, response: Response, key: Key | None = None,
-                   form: Form | Literal["random"] = "AABA",
+                   form: Form | Literal["random"] = "AABA", harmony: Harmony = "model", mode: Mode | None = None,
+                   mood: Mood | None = None, genre: Genre | None = None,
+                   length: Annotated[int | None, Query(ge=2, le=16)] = None,
                    bpm: Annotated[int | None, Query(ge=20, le=180)] = None,
                    seed: Annotated[int | None, Query(ge=0, le=2**32 - 1)] = None) -> PracticeTrack:
     response.headers["Cache-Control"] = "no-store"
-    return make_practice(request.app.state.generator, randbits(32) if seed is None else seed, key, form, bpm)
+    return make_practice(request.app.state.generator, randbits(32) if seed is None else seed, key, form, bpm,
+                         mode=mode, mood=mood, genre=genre, length=length, harmony=harmony)

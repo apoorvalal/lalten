@@ -1,24 +1,33 @@
 "use strict";
 
-const form = document.querySelector("#settings");
+const lessonForm = document.querySelector("#settings");
 const score = document.querySelector("#score");
 const position = document.querySelector("#position");
 const play = document.querySelector("#play");
 const statusLine = document.querySelector("#status");
 const link = document.querySelector("#strudel");
-const generateButton = document.querySelector("#generate");
 let phrase, audio, playback;
 let studyAudio, audioAction = 0;
 
-function options(name, values, initial) {
-  const select = form.elements.namedItem(name);
+const keys = "C Db D Eb E F F# G Ab A Bb B C# D# Gb G# A#".split(" ");
+const moods = "dreamy melancholic uplifting nostalgic romantic tense jazz epic aggressive any".split(" ");
+const genres = ["any","pop","rock","country","alternative","pop rock","punk","metal","rap","soul","jazz","reggae","electronic"];
+const lengths = Array.from({length:15}, (_, i) => i + 2);
+function addOptions(select, values, initial) {
   for (const value of values) {
     select.add(new Option(String(value), String(value), false, value === initial));
   }
 }
-options("key", "C Db D Eb E F F# G Ab A Bb B".split(" "), "D");
-options("mood", "dreamy melancholic uplifting nostalgic romantic tense jazz epic aggressive any".split(" "), "dreamy");
-options("length", Array.from({length: 15}, (_, i) => i + 2), 4);
+for (const [name, values] of [["key", keys], ["mood", moods], ["genre", genres], ["length", lengths]]) {
+  addOptions(trackConfig.elements.namedItem(name), values, name === "key" ? "D" : null);
+}
+addOptions(lessonForm.elements.key, keys, "C");
+addOptions(lessonForm.elements.mood, moods, "dreamy");
+addOptions(lessonForm.elements.namedItem("length"), lengths, 4);
+
+function restoreSelect(select, value) {
+  if ([...select.options].some(o => o.value === value)) select.value = value;
+}
 
 function draw() {
   score.replaceChildren();
@@ -123,7 +132,7 @@ async function audition(button, events, duration) {
   try {
     audio ??= new AudioContext();
     await audio.resume();
-    if (action !== audioAction) return;
+    if (action !== audioAction || button.disabled) return;
     const output = audio.createGain();
     output.connect(audio.destination);
     const origin = audio.currentTime + .03;
@@ -156,7 +165,6 @@ play.addEventListener("click", async () => {
 let loadId = 0;
 async function loadTrack(url, message) {
   const id = ++loadId;
-  generateButton.disabled = true;
   randomTrackButton.disabled = true;
   statusLine.textContent = message;
   try {
@@ -170,13 +178,7 @@ async function loadTrack(url, message) {
     phrase.request = new URL(url, location.href).searchParams;
     tempoInput.value = chosenTempo ?? phrase.bpm ?? 30;
     setVoices();
-    if (phrase.form) {
-      for (const [field, value] of Object.entries({key: phrase.key, mode: phrase.mode, mood: phrase.mood_a, length: phrase.section_bars})) {
-        const control = form.elements.namedItem(field);
-        if (field === "key" && ![...control.options].some(o => o.value === value)) control.add(new Option(value, value));
-        control.value = value;
-      }
-    }
+    if (phrase.key) trackKey.value = phrase.key;
     draw();
     updateTrackLinks();
     link.hidden = false;
@@ -187,21 +189,10 @@ async function loadTrack(url, message) {
     if (id === loadId) statusLine.textContent = "Couldn’t generate the music. Try again.";
   } finally {
     if (id === loadId) {
-      generateButton.disabled = false;
       randomTrackButton.disabled = false;
     }
   }
 }
-function generate(seed) {
-  const params = new URLSearchParams(new FormData(form));
-  if (seed !== null) params.set("seed", seed);
-  if (chosenTempo !== null) params.set("bpm", chosenTempo);
-  return loadTrack("./generate?" + params, "Generating a phrase…");
-}
-form.addEventListener("submit", event => {
-  event.preventDefault();
-  generate(null);
-});
 window.addEventListener("pagehide", () => {
   audioAction++;
   stopStudy();
@@ -211,17 +202,22 @@ function loadInitialTrack() {
   const query = new URLSearchParams(location.search);
   restoreSound(query);
   const seed = query.get("seed");
+  for (const name of ["key", "mode", "mood", "genre", "length", "harmony"]) {
+    restoreSelect(trackConfig.elements.namedItem(name), query.get(name));
+  }
+  restoreSelect(formInput, query.get("form") || (query.has("practice") ? "AABA" : "random"));
+  configureHarmony();
   if (!query.has("practice") && seed !== null) {
-    for (const name of ["key", "mood", "mode", "length"]) {
-      const select = form.elements.namedItem(name);
-      const value = query.get(name);
-      if (name === "key" && ["C#", "D#", "Gb", "G#", "A#"].includes(value)) select.add(new Option(value,value));
-      if ([...select.options].some(o => o.value === value)) select.value = value;
+    // Existing phrase performance links reopen the exact score with its original mix.
+    const params = new URLSearchParams();
+    for (const name of ["key", "mode", "mood", "genre", "length"]) {
+      const select = trackConfig.elements.namedItem(name);
+      if (query.has(name) && select.value === query.get(name) && select.value) params.set(name, select.value);
     }
-    generate(/^\d{1,10}$/.test(seed) && Number(seed) <= 4294967295 ? seed : null);
+    if (/^\d{1,10}$/.test(seed) && Number(seed) <= 4294967295) params.set("seed", seed);
+    if (chosenTempo !== null) params.set("bpm", chosenTempo);
+    loadTrack("./generate?" + params, "Loading the phrase…");
   } else {
-    const requested = query.get("form") || (query.has("practice") ? "AABA" : "random");
-    if ([...formInput.options].some(o => o.value === requested)) formInput.value = requested;
     loadPractice(query.get("practice"), query.get("key"));
   }
 }

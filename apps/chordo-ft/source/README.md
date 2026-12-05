@@ -14,9 +14,11 @@ The service also reads `HOST` and `PORT`. It defaults to `127.0.0.1:8000`. Gener
 
 ## Play a backing track
 
-Open [RoboEno](https://lalten.org/generativemusic/) and press **Count in & play**. Four clicks lead into one chord per bar in 4/4. Follow the current chord, its notes, and the upcoming change while you play. Repeating letters recall the same phrase. Each new section starts on a different root. The chart suggests a line into the first B section.
+Open [RoboEno](https://lalten.org/generativemusic/) and press **Count in & play**. Four clicks lead into one chord per bar in 4/4. Follow the current chord, its notes, and the upcoming change while you play. With ChordCraft harmony, repeating letters recall the same phrase. Each new section starts on a different root. The chart suggests a line into the first B section.
 
-**Random track** draws a tonic, mode, moods, genre, sampling parameters, tempo, and four or eight bars per section. Choose a form or leave **Surprise me** selected to draw from AABA, AB, ABA, ABAB, AABB, ABAC, ABACA, ABACABA, ABCBA and ABCD. Changing the form rearranges the current seed. The practice API accepts the same form codes or `form=random` and defaults to AABA for existing links.
+**Random track** draws a tonic, mode, moods, genre, sampling parameters, tempo, and four or eight bars per section. Choose a form or leave **Surprise me** selected to draw from AABA, AB, ABA, ABAB, AABB, ABAC, ABACA, ABACABA, ABCBA and ABCD. Set key, major/minor mode, mood, genre or 2–16 bars per section to keep those choices across draws. Selecting a mood conditions every section. **Vary by section** gives each letter its own mood. Editing a selector regenerates the current seed. The practice API accepts the same form codes or `form=random` and defaults to AABA for existing links.
+
+Choose **Coltrane** for two-bar dominant–tonic cadences through major-third-related keys. The chart and live cue name the local tonic. Odd-length charts close with a three-bar ii–V–I. Choose **Bird** for an independent draw from 12 roots and 25 chord qualities every bar. In both drills the letters mark sections as the harmony keeps moving. The practice endpoint accepts `harmony=coltrane` or `harmony=bird` along with form, length, seed and tempo.
 
 Tempo, reverb, voicing and octave doublings work live on both backing tracks and generated phrases. An edited tempo carries over to the next draw. **Pad + twin arps** layers two stereo eighth-note lines over a sustained chord on each downbeat. Turn **Pad / arp mix** left for more chord or right for more motion. New blends start at 60% pad and 40% arps. The **Reich knob** runs the right line up to 2% faster, drifting across bar lines and loop boundaries. Set drift to zero for unison or select **Sustained pad** for held chords. **Link to this track** recalls the score and sound settings. **Open in Strudel** exports the current arrangement.
 
@@ -26,7 +28,7 @@ curl 'http://127.0.0.1:8000/practice?seed=37&key=C'
 
 ## Generate a phrase
 
-Open [the music player](http://127.0.0.1:8000/) or [the API controls](http://127.0.0.1:8000/docs) on the machine running the service. The player draws each chord's pitches, plays the loop in the browser, and links to its Strudel arrangement. The deployed player is on [Lalten](https://lalten.org/generativemusic/). To retrieve a reproducible progression, its MIDI voicings, its Strudel code, and a player URL, call the JSON endpoint.
+In the [Harmony lab](https://lalten.org/generativemusic/#learn), listen to a single phrase and read its Roman numerals. Changing a control keeps the seed fixed for comparison. **New draw** changes the seed, and **Loop in studio** opens that exact phrase with the full playback controls. To retrieve a reproducible progression, its MIDI voicings, its Strudel code, and a player URL, call the JSON endpoint.
 
 ```sh
 curl 'http://127.0.0.1:8000/generate?key=D&mode=minor&mood=dreamy&length=4&seed=42'

@@ -125,12 +125,12 @@ const studyForm = document.querySelector("#compare-form");
 const modelGrid = document.querySelector("#model-examples");
 const compareStatus = document.querySelector("#compare-status");
 
-function readChord(symbol) {
+function readChord(symbol, tonic = "C") {
   const [, root, quality] = /^([A-G][b#]?)(.*)$/.exec(symbol);
-  const pc = pitchClass(root);
+  const pc = (pitchClass(root) - pitchClass(tonic) + 12) % 12;
   // Use flat-side degree names for borrowed chords in C, and ♯iv for a raised diminished fourth.
   const raisedFourth = pc === 6 && quality.startsWith("dim");
-  const note = raisedFourth ? "F♯" : ["C","D♭","D","E♭","E","F","G♭","G","A♭","A","B♭","B"][pc];
+  const note = tonic !== "C" ? chordName(root) : raisedFourth ? "F♯" : ["C","D♭","D","E♭","E","F","G♭","G","A♭","A","B♭","B"][pc];
   let numeral = raisedFourth ? "♯IV" : ["I","♭II","II","♭III","III","IV","♭V","V","♭VI","VI","♭VII","VII"][pc];
   const minor = quality.startsWith("dim") || (quality.startsWith("m") && !quality.startsWith("maj"));
   if (minor) numeral = numeral.toLowerCase();
@@ -138,9 +138,53 @@ function readChord(symbol) {
   const suffix = minor && pretty.startsWith("m") ? pretty.slice(1) : pretty;
   return {name: note + pretty, roman: numeral + suffix};
 }
+
+const lessonResult = document.querySelector("#lesson-result");
+const lessonStatus = document.querySelector("#lesson-status");
+const lessonHear = document.querySelector("#hear-lesson");
+const lessonStudio = document.querySelector("#lesson-studio");
+let lessonSeed = 37, lessonRequest = 0, lessonVoicings;
+
+async function loadLesson() {
+  const request = ++lessonRequest;
+  const params = new URLSearchParams(new FormData(lessonForm));
+  params.set("seed", lessonSeed);
+  if (studyAudio?.button === lessonHear) stopStudy();
+  lessonHear.disabled = true;
+  lessonStudio.hidden = true;
+  lessonResult.replaceChildren();
+  lessonStatus.textContent = "Generating…";
+  try {
+    const response = await fetch("./generate?" + params);
+    if (!response.ok) throw new Error("Phrase unavailable");
+    const sample = await response.json();
+    if (request !== lessonRequest) return;
+    lessonVoicings = sample.voicings;
+    for (const symbol of sample.chords) {
+      const {name, roman} = readChord(symbol, params.get("key"));
+      const bar = element("li", "lesson-bar");
+      bar.append(element("strong", "", name), element("span", "roman", roman));
+      lessonResult.append(bar);
+    }
+    lessonStatus.textContent = "Seed " + sample.seed;
+    lessonHear.disabled = false;
+    lessonStudio.href = "?" + params + "#player";
+    lessonStudio.hidden = false;
+  } catch {
+    if (request === lessonRequest) lessonStatus.textContent = "Couldn’t load this phrase. Try a new draw.";
+  }
+}
+lessonForm.addEventListener("change", loadLesson);
+lessonForm.addEventListener("submit", event => {
+  event.preventDefault();
+  lessonSeed = crypto.getRandomValues(new Uint32Array(1))[0];
+  loadLesson();
+});
+lessonHear.addEventListener("click", () => audition(lessonHear, lessonVoicings, 1.6));
+
 function renderSample(sample, mode, mood) {
   const card = element("article", "sample");
-  const chords = sample.chords.map(readChord);
+  const chords = sample.chords.map(symbol => readChord(symbol));
   const pcs = new Set(sample.voicings.flat().map(n => n % 12));
   const fits = parallelModes.filter(m => [...pcs].every(pc => m.pitches.includes(pc)));
   card.append(element("h4", "input-label", "C " + mode + " input"),
