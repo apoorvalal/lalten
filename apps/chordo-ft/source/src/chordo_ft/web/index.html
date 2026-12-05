@@ -114,8 +114,8 @@
     </section>
     </div>
     <article id="how-it-runs" role="tabpanel" aria-labelledby="how-tab" tabindex="0">
-      <h2>Running ChordCraft without a GPU</h2>
-      <p class="deploy-intro">When you press <strong>Random track</strong>, a small Hetzner server writes a score. Your browser takes over at the count-in and plays that score for as many choruses as you like. The server runs the model entirely on CPU.</p>
+      <h2>How RoboEno makes the music</h2>
+      <p class="deploy-intro">Lalten’s server writes the chord chart and serves the player. When you press <strong>Play</strong>, your browser makes the sound using Web Audio. Strudel enters the picture when you choose <strong>Open in Strudel</strong> to edit and play the score in its own browser tab.</p>
       <dl class="release-sizes">
         <div><dt>Quantized model</dt><dd>15.1 MB</dd></div>
         <div><dt>Packaged app</dt><dd>59 MB</dd></div>
@@ -124,8 +124,25 @@
       <section class="deploy-step">
         <h3>What the model writes</h3>
         <div><p>Caden Keen trained ChordCraft, a 14.3-million-parameter transformer, on chord charts from Chordonomicon. RoboEno uses those published weights. Given a mode, mood, genre and phrase length, the model predicts one chord at a time. Each prediction gives a root relative to the tonic and a chord quality.</p>
-          <p>Take the opening of the C-major practice track below. The model chose a major seventh chord on the tonic, then a major triad five semitones higher. In C that reads <strong>Cmaj7 → F</strong>. In G the same two predictions read <strong>Gmaj7 → C</strong>.</p>
-          <p class="deploy-links"><a href="https://huggingface.co/ckeen302/chordcraft-chord-transformer">ChordCraft model card</a> · <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon">Training data</a></p>
+          <p>Press <strong>Random track</strong> and Lalten runs the model once per chord in each distinct section. Choose among ten forms or let the player draw one. In the C-major AABA example, eight bars of A and eight of B fill a 32-bar chart because each A uses the same notes. The opening two predictions are a major seventh on the tonic and a major triad five semitones above it. In C that gives you <strong>Cmaj7 → F</strong>. In G it gives you <strong>Gmaj7 → C</strong>.</p>
+          <p>The server voices the chords and returns their names, MIDI note numbers, and a basic Strudel score. Generating and returning this AABA chart took a median of 43 milliseconds across five local requests with the model already loaded.</p>
+          <p class="deploy-links"><a href="./practice?key=C&amp;seed=37">Inspect the chart and voicings (JSON)</a> · <a href="https://huggingface.co/ckeen302/chordcraft-chord-transformer">ChordCraft model card</a> · <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon">Training data</a></p>
+        </div>
+      </section>
+      <section class="deploy-step">
+        <h3>What you hear on Lalten</h3>
+        <div><p>After the four-beat practice count-in, RoboEno’s JavaScript reads the MIDI pitches and plays them with triangle-wave oscillators in your browser. Once the chart has loaded, it can loop with the network disconnected. Tempo (20–180 BPM), reverb, close or open voicings, and bass or upper octave doublings all act on that same chart as you play.</p>
+          <p>With <strong>Pad + twin arps</strong>, the pad lands on the written chord at each downbeat. The left arp plays eighth notes in time. The <strong>Reich knob</strong> lets the right arp run up to 2% faster. At +0.75%, it gains almost an eighth note over 16 bars. The pad still marks the chord changes.</p>
+          <p>The <strong>Pad / arp mix</strong> starts at 60% pad and 40% arps for a new blend. Turn it toward the pad to hear the harmony more clearly as you solo. The arps keep their place while you adjust the balance.</p>
+          <p class="deploy-links"><a href="?practice=37&amp;key=C&amp;bpm=48&amp;texture=arps&amp;reich=0.75&amp;mix=40&amp;reverb=35&amp;voicing=open#player">Hear the C-major example at 48 BPM</a></p>
+        </div>
+      </section>
+      <section class="deploy-step">
+        <h3>Where Strudel comes in</h3>
+        <div><p>The Lalten player runs independently of Strudel. Open <strong>Arrangement &amp; Strudel code</strong> to see the text RoboEno builds in your browser from the current voicings, tempo, reverb, mix and drift. In the example, <code>setcpm(48 / 4)</code> gives each four-beat bar one cycle. Only the right arp gets <code>.fast(1.0075)</code>.</p>
+          <p><strong>Open in Strudel</strong> puts that text after the <code>#</code> in a link to <code>strudel.cc</code>. The new tab loads Strudel’s editor and reads the score from the link. When you press Play there, Strudel’s transpiler and scheduler run in that tab. Its synth and reverb give the same written parts their own sound. The practice count-in, metronome and chord cues belong to RoboEno.</p>
+          <p>To practice here again, use <strong>Link to this track</strong>. That link takes you back to Lalten, where the seed recreates the chart and the player restores your sound settings.</p>
+          <p class="deploy-links"><a href="https://strudel.cc/technical-manual/repl/">How Strudel evaluates and plays a pattern</a></p>
         </div>
       </section>
       <section class="deploy-step">
@@ -146,13 +163,6 @@ python3.12 dist/chordo-ft-cp312-linux-x86_64.pyz</code></pre>
         <div><p>The VPS has three virtual CPUs. On the runner, <code>systemd</code> starts the archive with Python 3.12, restarts it after a failure and caps the service at 384 MiB of memory. Inside the process, Uvicorn serves the FastAPI app. Nginx accepts HTTPS requests at <code>/generativemusic/</code> and passes them to that process over a local connection.</p>
           <p>To deploy an update, we copy the new archive to the runner, check its checksum, put it in place and restart the service. We check that the model is ready and that a fixed seed still produces the expected chords. You can inspect both responses.</p>
           <p class="deploy-links"><a href="./health">Model health (JSON)</a> · <a href="./generate?key=D&amp;mode=minor&amp;mood=dreamy&amp;length=4&amp;seed=42">Seeded phrase (JSON)</a></p>
-        </div>
-      </section>
-      <section class="deploy-step">
-        <h3>How 16 chords fill 32 bars</h3>
-        <div><p>For the C-major track, the model generates eight bars of A and eight of B. RoboEno gives each chord a bass note, keeps common tones in the upper voices and lays the phrases out as A–A–B–A. With the model already loaded, the median time to generate and return this chart was 43 milliseconds across five local requests on the VPS.</p>
-          <p>The response carries chord names, MIDI note numbers and a Strudel score. In the player, your browser uses Web Audio to synthesize the pad and schedule the metronome. Each time the form repeats, the browser plays the notes it already has.</p>
-          <p class="deploy-links"><a href="?practice=37&amp;key=C&amp;bpm=72#player">Play the C-major track</a> · <a href="./practice?key=C&amp;seed=37">See its score and voicings (JSON)</a></p>
         </div>
       </section>
     </article>
