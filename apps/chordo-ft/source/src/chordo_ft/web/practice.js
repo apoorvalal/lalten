@@ -120,7 +120,8 @@ function updateTrackLinks() {
   }
   params.set("bpm", currentBpm());
   if (voicingInput.value !== "original") params.set("voicing", voicingInput.value);
-  if (textureInput.value !== "pad" || Number(phaseInput.value)) params.set("texture", textureInput.value);
+  if (textureInput.value === "arps" || mixInput.value !== mixInput.defaultValue) params.set("mix", mixInput.value);
+  if (params.has("mix") || Number(phaseInput.value)) params.set("texture", textureInput.value);
   if (Number(phaseInput.value)) params.set("reich", phaseInput.value);
   if (Number(roomInput.value) !== 20) params.set("reverb", roomInput.value);
   if (bassOctave.checked) params.set("bass", "1");

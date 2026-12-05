@@ -7,6 +7,7 @@ const bassOctave = document.querySelector("#bass-octave");
 const topOctave = document.querySelector("#top-octave");
 const roomInput = document.querySelector("#reverb");
 const phaseInput = document.querySelector("#reich");
+const mixInput = document.querySelector("#mix");
 let chosenTempo = null;
 let voices = [], arpeggios = [];
 let impulse;
@@ -45,36 +46,68 @@ function restoreSound(params) {
   for (const [name, input] of [["reverb", roomInput], ["reich", phaseInput]]) {
     if (params.has(name) && Number.isFinite(Number(params.get(name)))) input.value = params.get(name);
   }
-  if (!params.has("texture") && Number(phaseInput.value) > 0) textureInput.value = "arps";
+  const mix = params.get("mix");
+  const hasMix = mix !== null && mix.trim() !== "" && Number.isFinite(Number(mix));
+  if (!params.has("texture") && (hasMix || Number(phaseInput.value) > 0)) textureInput.value = "arps";
+  if (hasMix) mixInput.value = mix;
+  // Older links explicitly requesting arps predate the pad layer.
+  else if (textureInput.value === "arps") mixInput.value = "100";
   updateSoundLabels();
 }
 function updateSoundLabels() {
   document.querySelector("#room-value").value = roomInput.value + "%";
-  document.querySelector(".phase-dial").style.setProperty("--angle", (-135 + Number(phaseInput.value)*135) + "deg");
+  for (const input of [phaseInput, mixInput]) {
+    const dial = input.closest("label").querySelector(".phase-dial");
+    dial.style.setProperty("--angle", (Number(input.value) / Number(input.max) * 270 - 135) + "deg");
+  }
+  const arps = Number(mixInput.value);
+  const balance = (100 - arps) + "% pad, " + arps + "% arps";
+  mixInput.setAttribute("aria-valuetext", balance);
+  document.querySelector("#mix-value").value = (100 - arps) + " / " + arps;
   document.querySelector("#phase-value").value = "+" + Number(phaseInput.value).toFixed(2) + "%";
 }
 function arpBar(notes) {
   return Array.from({length:8}, (_, step) => notes[step % notes.length]);
 }
+function layerLevels() {
+  const mix = textureInput.value === "arps" ? Number(mixInput.value) / 100 : 0;
+  const angle = mix * Math.PI / 2;
+  return {pad: mix === 1 ? 0 : Math.cos(angle), arps: Math.sin(angle)};
+}
+function notePattern(bars, separator, width) {
+  const lines = [];
+  for (let i = 0; i < bars.length; i += width) {
+    const notes = bars.slice(i, i + width).map(bar => "[" + bar.join(separator) + "]");
+    lines.push("  " + notes.join(" "));
+  }
+  return 'note(`<\n' + lines.join("\n") + '\n>`)';
+}
 function exportScore() {
   const bpm = currentBpm(), room = Number(roomInput.value) / 100;
-  const arps = textureInput.value === "arps";
-  const notes = arps ? arpeggios.map(bar => bar.join(" ")) : voices.map(chord => chord.join(","));
-  const width = phrase.section_bars || notes.length;
-  const lines = [], chart = [];
-  for (let bar = 0; bar < notes.length; bar += width) {
+  const levels = layerLevels();
+  const width = phrase.section_bars || voices.length;
+  const code = ["// RoboEno | " + phrase.chords.length + " bars | seed " + phrase.seed];
+  for (let bar = 0; bar < voices.length; bar += width) {
     const label = phrase.form?.[bar / width] || "Phrase";
-    chart.push("// " + label + " | " + phrase.chords.slice(bar,bar+width).join(" | "));
-    lines.push("  " + notes.slice(bar,bar+width).map(n => "[" + n + "]").join(" "));
+    code.push("// " + label + " | " + phrase.chords.slice(bar,bar+width).join(" | "));
   }
-  const pattern = 'note(`<\n' + lines.join("\n") + '\n>`)';
-  const sound = arps ? '.s("triangle").attack(.012).decay(.15).sustain(.25).release(.18).gain(.16)' :
-    '.s("triangle").attack(.55).release(1.4).lpf(sine.range(450, 1400).slow(7)).gain(.23)';
-  const part = pattern + "\n  " + sound + ".room(" + room + ")";
-  const ratio = (1 + Number(phaseInput.value)/100).toFixed(4);
-  const music = arps ? "const arp = " + part + "\nstack(arp.pan(.3), arp.fast(" + ratio + ").pan(.7))" : part;
-  return ["// RoboEno | " + phrase.chords.length + " bars | seed " + phrase.seed, ...chart,
-    "setcpm(" + bpm + " / 4)", music].join("\n");
+  code.push("setcpm(" + bpm + " / 4)");
+  const layers = [];
+  if (levels.pad > 0) {
+    code.push("const pad = " + notePattern(voices, ",", width),
+      '  .s("triangle").attack(.55).release(1.4).lpf(sine.range(450, 1400).slow(7))',
+      `  .gain(${(.23 * levels.pad).toFixed(5)}).room(${room})`);
+    layers.push("pad");
+  }
+  if (levels.arps > 0) {
+    code.push("const arp = " + notePattern(arpeggios, " ", width),
+      '  .s("triangle").attack(.012).decay(.15).sustain(.25).release(.18)',
+      `  .gain(${(.16 * levels.arps).toFixed(5)}).room(${room})`);
+    const ratio = (1 + Number(phaseInput.value)/100).toFixed(4);
+    layers.push("arp.pan(.3)", "arp.fast(" + ratio + ").pan(.7)");
+  }
+  code.push("stack(" + layers.join(", ") + ")");
+  return code.join("\n");
 }
 
 function refreshSound(changed) {
@@ -95,35 +128,38 @@ tempoInput.addEventListener("change", () => {
   if (!validTempo(tempoInput.value)) tempoInput.value = chosenTempo ?? phrase?.bpm ?? 30;
   refreshSound(tempoInput);
 });
-for (const input of [voicingInput, textureInput, bassOctave, topOctave, roomInput, phaseInput]) {
+for (const input of [voicingInput, textureInput, bassOctave, topOctave, roomInput, phaseInput, mixInput]) {
   input.addEventListener("input", () => {
-    if (input === phaseInput) textureInput.value = "arps";
+    if (input === phaseInput || input === mixInput) textureInput.value = "arps";
+    if (input === textureInput || input === phaseInput || input === mixInput) playback?.setMix();
     if (input === roomInput) playback?.setRoom();
     refreshSound(input);
   });
 }
 
-const dial = document.querySelector(".phase-dial");
-dial.addEventListener("pointerdown", event => {
-  if (event.button !== 0) return;
-  event.preventDefault();
-  const {clientX, clientY, pointerId} = event;
-  const initial = Number(phaseInput.value);
-  phaseInput.focus({preventScroll:true});
-  dial.setPointerCapture(pointerId);
-  function move(e) {
-    if (e.pointerId !== pointerId) return;
-    phaseInput.value = initial + (e.clientX-clientX + clientY-e.clientY)/90;
-    phaseInput.dispatchEvent(new Event("input"));
-  }
-  function done(e) {
-    if (e.pointerId !== pointerId) return;
-    dial.removeEventListener("pointermove", move);
-    dial.removeEventListener("lostpointercapture", done);
-  }
-  dial.addEventListener("pointermove", move);
-  dial.addEventListener("lostpointercapture", done);
-});
+for (const input of [phaseInput, mixInput]) {
+  const dial = input.closest("label").querySelector(".phase-dial");
+  dial.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const {clientX, clientY, pointerId} = event;
+    const initial = Number(input.value);
+    input.focus({preventScroll:true});
+    dial.setPointerCapture(pointerId);
+    function move(e) {
+      if (e.pointerId !== pointerId) return;
+      input.value = initial + (e.clientX-clientX + clientY-e.clientY) * Number(input.max) / 180;
+      input.dispatchEvent(new Event("input"));
+    }
+    function done(e) {
+      if (e.pointerId !== pointerId) return;
+      dial.removeEventListener("pointermove", move);
+      dial.removeEventListener("lostpointercapture", done);
+    }
+    dial.addEventListener("pointermove", move);
+    dial.addEventListener("lostpointercapture", done);
+  });
+}
 
 function reverbImpulse() {
   if (impulse) return impulse;
@@ -191,9 +227,20 @@ function startTransport(output) {
   reverb.buffer = reverbImpulse();
   music.connect(output);
   music.connect(reverb).connect(wet).connect(output);
+  const padBus = audio.createGain(), arpBus = audio.createGain();
+  padBus.connect(music);
+  arpBus.connect(music);
+  const initialMix = layerLevels();
+  padBus.gain.value = initialMix.pad;
+  arpBus.gain.value = initialMix.arps;
+  function setMix() {
+    const levels = layerLevels();
+    padBus.gain.setTargetAtTime(levels.pad, audio.currentTime, .015);
+    arpBus.gain.setTargetAtTime(levels.arps, audio.currentTime, .015);
+  }
   const pans = [-.4,.4].map(pan => {
     const node = audio.createStereoPanner();
-    node.pan.value = pan; node.connect(music); return node;
+    node.pan.value = pan; node.connect(arpBus); return node;
   });
   function setRoom() { wet.gain.setTargetAtTime(Number(roomInput.value)/100, audio.currentTime, .035); }
   wet.gain.value = Number(roomInput.value)/100;
@@ -202,6 +249,13 @@ function startTransport(output) {
   let pending = [], release, lastPad = null, wasArps = false, active = -1, previousPulse;
   let bps = currentBpm()/60;
   function silencePad(at) { if (release) release(at); release = null; lastPad = null; }
+  function padAt(beat, time) {
+    const notes = voices[Math.floor((beat + 1e-8) / 4) % voices.length];
+    if (lastPad === notes) return;
+    silencePad(time);
+    release = heldChord(notes, time, padBus);
+    lastPad = notes;
+  }
   function tick() {
     const now = audio.currentTime;
     if (validTempo(tempoInput.value)) bps = Number(tempoInput.value)/60;
@@ -224,22 +278,14 @@ function startTransport(output) {
       });
       const first = Math.max(0,beat);
       if (!wasArps || ratio === 1) other = beat;
-      if (arps || first >= nextBeat) silencePad(head);
       if (first < nextBeat) {
+        padAt(first, timeOf(first));
+        pulses(first / 4, nextBeat / 4, 1, i => padAt(i * 4, timeOf(i * 4)));
         if (arps) {
           const otherStart = other + first-beat;
           const span = nextBeat - first, time = timeOf(first);
           scheduleArp(first, span, time, bps, pans[0]);
           scheduleArp(otherStart, span * ratio, time, bps * ratio, pans[1]);
-        } else {
-          function padAt(at) {
-            const notes = voices[Math.floor((at+1e-8)/4) % voices.length];
-            if (lastPad === notes) return;
-            const time = timeOf(at);
-            silencePad(time); release = heldChord(notes,time,music); lastPad = notes;
-          }
-          padAt(first);
-          pulses(first/4,nextBeat/4,1,i => padAt(i*4));
         }
       }
       const intro = Math.min(nextBeat-beat,Math.max(0,-beat));
@@ -264,9 +310,9 @@ function startTransport(output) {
   }
   tick();
   const timer = setInterval(tick, 30);
-  return {setRoom, stop() {
+  return {setRoom, setMix, stop() {
     clearInterval(timer); silencePad(Math.max(head,audio.currentTime));
     output.gain.setTargetAtTime(.00001,audio.currentTime,.018);
-    setTimeout(() => {output.disconnect(); music.disconnect(); wet.disconnect(); reverb.disconnect(); pans.forEach(p=>p.disconnect());},130);
+    setTimeout(() => {output.disconnect(); music.disconnect(); padBus.disconnect(); arpBus.disconnect(); wet.disconnect(); reverb.disconnect(); pans.forEach(p=>p.disconnect());},130);
   }};
 }

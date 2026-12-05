@@ -18,7 +18,7 @@ Open [RoboEno](https://lalten.org/generativemusic/) and press **Count in & play*
 
 **Random track** draws a tonic, mode, moods, genre, sampling parameters, tempo, and four or eight bars per section. Choose a form or leave **Surprise me** selected to draw from AABA, AB, ABA, ABAB, AABB, ABAC, ABACA, ABACABA, ABCBA and ABCD. Changing the form rearranges the current seed. The practice API accepts the same form codes or `form=random` and defaults to AABA for existing links.
 
-Tempo, reverb, voicing and octave doublings work live on both backing tracks and generated phrases. An edited tempo carries over to the next draw. **Twin arps** plays two stereo eighth-note lines. The **Reich knob** runs the right line up to 2% faster, drifting across bar lines and loop boundaries. Set drift to zero for unison or select **Sustained pad** for held chords. **Link to this track** recalls the score and sound settings. **Open in Strudel** exports the current arrangement.
+Tempo, reverb, voicing and octave doublings work live on both backing tracks and generated phrases. An edited tempo carries over to the next draw. **Pad + twin arps** layers two stereo eighth-note lines over a sustained chord on each downbeat. Turn **Pad / arp mix** left for more chord or right for more motion. New blends start at 60% pad and 40% arps. The **Reich knob** runs the right line up to 2% faster, drifting across bar lines and loop boundaries. Set drift to zero for unison or select **Sustained pad** for held chords. **Link to this track** recalls the score and sound settings. **Open in Strudel** exports the current arrangement.
 
 ```sh
 curl 'http://127.0.0.1:8000/practice?seed=37&key=C'

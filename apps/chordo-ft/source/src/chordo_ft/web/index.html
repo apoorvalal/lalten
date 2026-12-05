@@ -6,9 +6,9 @@
   <meta property="og:title" content="RoboEno">
   <meta property="og:image" content="https://lalten.org/generativemusic/ui/roboeno.webp">
   <meta property="og:image:alt" content="A bald profile drawn in map contours on cream paper.">
-  <link rel="stylesheet" href="./ui/style.css?v=832542c1">
-  <script defer src="./ui/sound.js?v=9a7a5699"></script>
-  <script defer src="./ui/practice.js?v=0f40f1f6"></script>
+  <link rel="stylesheet" href="./ui/style.css?v=528ff91e">
+  <script defer src="./ui/sound.js?v=9fa8ead3"></script>
+  <script defer src="./ui/practice.js?v=8d8a9bf9"></script>
   <script defer src="./ui/music.js?v=50b244a0"></script>
   <script defer src="./ui/study.js"></script>
   <script defer src="./ui/tabs.js?v=522aa927"></script>
@@ -49,12 +49,15 @@
       </div>
       <div class="sound-controls" aria-label="Playback controls">
         <label>Tempo (BPM)<input id="tempo" type="number" min="20" max="180" step="1" value="60"></label>
-        <label>Texture<select id="texture"><option value="pad">Sustained pad</option><option value="arps">Twin arps</option></select></label>
+        <label>Texture<select id="texture"><option value="pad">Sustained pad</option><option value="arps">Pad + twin arps</option></select></label>
         <label>Voicing<select id="voicing"><option value="original">Voice-led</option><option value="close">Close position</option><option value="open">Open position</option></select></label>
         <div class="doublings"><label><input type="checkbox" id="bass-octave"> Bass octave</label><label><input type="checkbox" id="top-octave"> Upper octave</label></div>
-        <label class="slide-control">Reverb <output id="room-value" for="reverb">20%</output><input type="range" id="reverb" min="0" max="100" step="1" value="20"></label>
-        <label class="slide-control phase-control"><span class="phase-dial" aria-hidden="true"></span><span>Reich knob</span> <output id="phase-value" for="reich">+0.00%</output><input type="range" id="reich" min="0" max="2" step="0.05" value="0" aria-describedby="phase-help"></label>
-        <p id="phase-help">The Reich knob turns on twin eighth-note arpeggios. At zero they play in unison. Turn up the drift to let the right voice pull ahead.</p>
+        <div class="sound-mixers">
+          <label class="slide-control">Reverb <output id="room-value" for="reverb">20%</output><input type="range" id="reverb" min="0" max="100" step="1" value="20"></label>
+          <label class="slide-control phase-control"><span class="phase-dial" aria-hidden="true"></span><span>Reich knob</span> <output id="phase-value" for="reich">+0.00%</output><input type="range" id="reich" min="0" max="2" step="0.05" value="0" aria-describedby="phase-help"></label>
+          <label class="slide-control phase-control mix-control"><span class="phase-dial" aria-hidden="true"></span><span>Pad / arp mix</span> <output id="mix-value" for="mix">60 / 40</output><input type="range" id="mix" aria-label="Pad / arp mix" min="0" max="100" step="1" value="40" aria-describedby="phase-help"></label>
+        </div>
+        <p id="phase-help">Turn either knob to layer twin arpeggios over the chords. The pad follows the chart. Reich sets how fast the right arp pulls ahead. Turn the mix left for more pad or right for more arps.</p>
       </div>
       <p id="practice-summary" hidden></p>
       <div id="practice-cues" hidden>
