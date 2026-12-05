@@ -6,10 +6,11 @@
   <meta property="og:title" content="RoboEno">
   <meta property="og:image" content="https://lalten.org/generativemusic/ui/roboeno.webp">
   <meta property="og:image:alt" content="A bald profile drawn in map contours on cream paper.">
-  <link rel="stylesheet" href="./ui/style.css?v=3d1c8dd5">
-  <script defer src="./ui/sound.js?v=9fa8ead3"></script>
-  <script defer src="./ui/practice.js?v=557dcc67"></script>
-  <script defer src="./ui/music.js?v=001ac6a2"></script>
+  <link rel="stylesheet" href="./ui/style.css?v=12b0bd7d">
+  <script defer src="./ui/sound.js?v=e3a6e2a1"></script>
+  <script defer src="./ui/practice.js?v=306a2271"></script>
+  <script defer src="./ui/music.js?v=4ceb0e4f"></script>
+  <script defer src="./ui/background.js?v=5094a479"></script>
   <script defer src="./ui/study.js?v=2a996430"></script>
   <script defer src="./ui/tabs.js?v=4eaa4f51"></script>
 </head>
@@ -39,8 +40,13 @@
       <div class="player-head"><h2 id="score-title">Chord progression</h2><span id="position"></span></div>
       <div class="practice-actions">
         <button type="button" id="play" disabled aria-pressed="false">▶ Play loop</button>
+        <button type="button" id="screen-play" disabled aria-expanded="false" aria-controls="screen-panel">Screen-off loop</button>
         <button type="button" id="random-track">Random track</button>
         <label><input type="checkbox" id="lock-key"> Keep selected key</label>
+      </div>
+      <div id="screen-panel" hidden>
+        <audio id="screen-audio" controls loop playsinline preload="auto" aria-label="Screen-off backing track" hidden></audio>
+        <span id="screen-status" role="status"></span>
       </div>
       <form id="track-config" class="track-fields" aria-label="Backing track settings">
         <label>Harmony<select id="track-harmony" name="harmony"><option value="model">ChordCraft</option><option value="coltrane">Coltrane</option><option value="bird">Bird</option></select></label>
@@ -153,6 +159,7 @@
       <section class="deploy-step">
         <h3>What you hear on Lalten</h3>
         <div><p>After the four-beat practice count-in, RoboEno’s JavaScript reads the MIDI pitches and plays them with triangle-wave oscillators in your browser. Once the chart has loaded, it can loop with the network disconnected. Tempo (20–180 BPM), reverb, close or open voicings, and bass or upper octave doublings all act on that same chart as you play.</p>
+          <p>For a locked phone, tap <strong>Screen-off loop</strong>. Your browser renders the current mix into a local stereo recording and hands it to the native audio player. It starts on bar one. You can pause or resume from the lock screen, and the chart follows when you return. If the browser asks for a second tap, press Play in the audio controls. With Reich drift, short charts run several times before the recording loops and the arps realign.</p>
           <p>With <strong>Pad + twin arps</strong>, the pad lands on the written chord at each downbeat. The left arp plays eighth notes in time. The <strong>Reich knob</strong> lets the right arp run up to 2% faster. At +0.75%, it gains almost an eighth note over 16 bars. The pad still marks the chord changes.</p>
           <p>The <strong>Pad / arp mix</strong> starts at 60% pad and 40% arps for a new blend. Turn it toward the pad to hear the harmony more clearly as you solo. The arps keep their place while you adjust the balance.</p>
           <p class="deploy-links"><a href="?practice=37&amp;key=C&amp;bpm=48&amp;texture=arps&amp;reich=0.75&amp;mix=40&amp;reverb=35&amp;voicing=open#player">Hear the C-major example at 48 BPM</a></p>

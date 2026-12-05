@@ -26,6 +26,8 @@ Tempo, reverb, voicing and octave doublings work live on both backing tracks and
 curl 'http://127.0.0.1:8000/practice?seed=37&key=C'
 ```
 
+For mobile background playback, tap **Screen-off loop**. The browser renders a local stereo WAV with the current voicings, tempo, metronome, reverb and arp mix. The native audio player loops it from bar one and exposes play/pause on supported lock screens. If autoplay is blocked, tap Play in the audio controls. Editing the arrangement prepares a new recording. With drift enabled, short charts repeat for at least a minute before the recording wraps and phase resets.
+
 ## Generate a phrase
 
 In the [Harmony lab](https://lalten.org/generativemusic/#learn), listen to a single phrase and read its Roman numerals. Changing a control keeps the seed fixed for comparison. **New draw** changes the seed, and **Loop in studio** opens that exact phrase with the full playback controls. To retrieve a reproducible progression, its MIDI voicings, its Strudel code, and a player URL, call the JSON endpoint.

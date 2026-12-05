@@ -10,7 +10,7 @@ const phaseInput = document.querySelector("#reich");
 const mixInput = document.querySelector("#mix");
 let chosenTempo = null;
 let voices = [], arpeggios = [];
-let impulse;
+const impulses = new Map();
 
 function validTempo(value) {
   return Number.isInteger(Number(value)) && Number(value) >= 20 && Number(value) <= 180;
@@ -118,6 +118,7 @@ function refreshSound(changed) {
     score.querySelectorAll(".roll").forEach((roll, i) => drawRoll(roll, voices[i]));
   }
   updateTrackLinks();
+  refreshScreenLoop();
 }
 tempoInput.addEventListener("input", () => {
   if (!validTempo(tempoInput.value)) return;
@@ -161,25 +162,27 @@ for (const input of [phaseInput, mixInput]) {
   });
 }
 
-function reverbImpulse() {
-  if (impulse) return impulse;
-  const length = Math.round(audio.sampleRate * 2.6);
-  impulse = audio.createBuffer(2, length, audio.sampleRate);
+function reverbImpulse(context) {
+  if (impulses.has(context.sampleRate)) return impulses.get(context.sampleRate);
+  const length = Math.round(context.sampleRate * 2.6);
+  const impulse = context.createBuffer(2, length, context.sampleRate);
   for (let channel=0; channel<2; channel++) {
     const samples = impulse.getChannelData(channel);
     for (let i=0; i<length; i++) samples[i] = (Math.random()*2-1) * (1-i/length)**3;
   }
+  impulses.set(context.sampleRate, impulse);
   return impulse;
 }
 function heldChord(notes, time, destination) {
-  const gain = audio.createGain(), filter = audio.createBiquadFilter();
+  const context = destination.context;
+  const gain = context.createGain(), filter = context.createBiquadFilter();
   filter.frequency.setValueAtTime(700, time);
   filter.frequency.linearRampToValueAtTime(1350, time + 1.2);
   filter.connect(gain).connect(destination);
   gain.gain.setValueAtTime(0, time);
   gain.gain.linearRampToValueAtTime(.37 / notes.length, time + .55);
   const oscillators = notes.map(n => {
-    const osc = audio.createOscillator();
+    const osc = context.createOscillator();
     osc.type = "triangle";
     osc.frequency.value = 440 * 2 ** ((n - 69)/12);
     osc.connect(filter); osc.start(time);
@@ -198,7 +201,8 @@ function heldChord(notes, time, destination) {
   };
 }
 function pluck(note, time, length, destination) {
-  const osc = audio.createOscillator(), gain = audio.createGain();
+  const context = destination.context;
+  const osc = context.createOscillator(), gain = context.createGain();
   osc.type = "triangle";
   osc.frequency.value = 440 * 2 ** ((note - 69)/12);
   gain.gain.setValueAtTime(.0001, time);
@@ -215,38 +219,57 @@ function pluck(note, time, length, destination) {
 function pulses(from, to, perBeat, visit) {
   for (let i = Math.ceil(from * perBeat - 1e-8); i < to * perBeat - 1e-8; i++) visit(i);
 }
-function scheduleArp(startBeat, duration, time, beatsPerSecond, destination) {
+function scheduleArp(startBeat, duration, time, beatsPerSecond, destination, pattern = arpeggios) {
   pulses(startBeat, startBeat + duration, 2, step => {
-    const bar = arpeggios[Math.floor(step / 8) % arpeggios.length];
+    const barIndex = Math.floor(step / 8) % pattern.length;
+    const bar = pattern.at(barIndex);
     const onset = time + (step / 2 - startBeat) / beatsPerSecond;
-    pluck(bar[step % 8], onset, .5 / beatsPerSecond, destination);
+    pluck(bar.at(step % 8), onset, .5 / beatsPerSecond, destination);
   });
 }
-function startTransport(output) {
-  const music = audio.createGain(), wet = audio.createGain(), reverb = audio.createConvolver();
-  reverb.buffer = reverbImpulse();
+function createMix(output, levels, room) {
+  const context = output.context;
+  const music = context.createGain(), wet = context.createGain(), reverb = context.createConvolver();
+  reverb.buffer = reverbImpulse(context);
   music.connect(output);
   music.connect(reverb).connect(wet).connect(output);
-  const padBus = audio.createGain(), arpBus = audio.createGain();
+  const padBus = context.createGain(), arpBus = context.createGain();
   padBus.connect(music);
   arpBus.connect(music);
-  const initialMix = layerLevels();
-  padBus.gain.value = initialMix.pad;
-  arpBus.gain.value = initialMix.arps;
+  padBus.gain.value = levels.pad;
+  arpBus.gain.value = levels.arps;
+  wet.gain.value = room;
+  const pans = [-.4,.4].map(pan => {
+    const node = context.createStereoPanner();
+    node.pan.value = pan; node.connect(arpBus); return node;
+  });
+  return {music, wet, reverb, padBus, arpBus, pans};
+}
+function showPulse(pulse) {
+  if (pulse < 0) { position.textContent = `Count-in ${pulse + 5} / 4`; return; }
+  const bar = Math.floor(pulse / 4) % voices.length;
+  const bars = phrase.form ? practiceBars : score.children;
+  const previous = score.querySelector(".active");
+  if (previous !== bars[bar]) {
+    previous?.classList.remove("active");
+    bars[bar].classList.add("active");
+    if (phrase.form) showCue(bar);
+  }
+  const count = phrase.section_bars || voices.length;
+  const section = phrase.form ? phrase.form[Math.floor(bar / count)] + " · " : "";
+  position.textContent = `${section}bar ${bar % count + 1}/${count} · beat ${pulse % 4 + 1}/4`;
+}
+function startTransport(output) {
+  const {music, wet, reverb, padBus, arpBus, pans} = createMix(output, layerLevels(), Number(roomInput.value)/100);
   function setMix() {
     const levels = layerLevels();
     padBus.gain.setTargetAtTime(levels.pad, audio.currentTime, .015);
     arpBus.gain.setTargetAtTime(levels.arps, audio.currentTime, .015);
   }
-  const pans = [-.4,.4].map(pan => {
-    const node = audio.createStereoPanner();
-    node.pan.value = pan; node.connect(arpBus); return node;
-  });
   function setRoom() { wet.gain.setTargetAtTime(Number(roomInput.value)/100, audio.currentTime, .035); }
-  wet.gain.value = Number(roomInput.value)/100;
   const origin = audio.currentTime + .045;
   let head = origin, beat = phrase.form ? -4 : 0, other = beat;
-  let pending = [], release, lastPad = null, wasArps = false, active = -1, previousPulse;
+  let pending = [], release, lastPad = null, wasArps = false, previousPulse;
   let bps = currentBpm()/60;
   function silencePad(at) { if (release) release(at); release = null; lastPad = null; }
   function padAt(beat, time) {
@@ -297,16 +320,7 @@ function startTransport(output) {
     const pulse = Math.floor(segment.beat + Math.max(0,now-segment.start)*segment.bps + 1e-8);
     if (pulse === previousPulse) return;
     previousPulse = pulse;
-    if (pulse < 0) { position.textContent = `Count-in ${pulse+5} / 4`; return; }
-    const bar = Math.floor(pulse/4) % voices.length;
-    const bars = phrase.form ? practiceBars : score.children;
-    if (active !== bar) {
-      bars[active]?.classList.remove("active"); bars[bar].classList.add("active"); active = bar;
-      if (phrase.form) showCue(bar);
-    }
-    const label = phrase.form ? phrase.form[Math.floor(bar/phrase.section_bars)] + " · " : "";
-    const total = phrase.section_bars || voices.length;
-    position.textContent = `${label}bar ${bar%total+1}/${total} · beat ${pulse%4+1}/4`;
+    showPulse(pulse);
   }
   tick();
   const timer = setInterval(tick, 30);

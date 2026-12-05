@@ -126,6 +126,7 @@ function stopStudy() {
 async function audition(button, events, duration) {
   const action = ++audioAction;
   const toggleOff = studyAudio?.button === button;
+  closeScreenLoop();
   stopStudy();
   stop();
   if (toggleOff) return;
@@ -147,6 +148,7 @@ async function audition(button, events, duration) {
 }
 
 play.addEventListener("click", async () => {
+  closeScreenLoop();
   const action = ++audioAction;
   stopStudy();
   if (playback) return stop();
@@ -183,7 +185,9 @@ async function loadTrack(url, message) {
     updateTrackLinks();
     link.hidden = false;
     play.disabled = false;
-    if (resume) start();
+    screenButton.disabled = false;
+    if (screenLoop) refreshScreenLoop();
+    else if (resume) start();
     statusLine.textContent = "Seed " + phrase.seed;
   } catch {
     if (id === loadId) statusLine.textContent = "Couldn’t generate the music. Try again.";
@@ -194,6 +198,7 @@ async function loadTrack(url, message) {
   }
 }
 window.addEventListener("pagehide", () => {
+  closeScreenLoop();
   audioAction++;
   stopStudy();
   stop();

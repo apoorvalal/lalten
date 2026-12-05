@@ -178,3 +178,8 @@ footer {border-top:1px solid var(--line); padding-top:13px; color:#52665a}
 .sound-mixers {grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 18px}
 .sound-mixers .slide-control {grid-column:auto}
 @media(max-width:660px){.sound-mixers{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}.sound-mixers .mix-control{grid-column:1/-1}}
+
+#screen-play {background:transparent; color:var(--light); box-shadow:inset 0 0 0 1px #859c7b}
+#screen-panel {display:grid; gap:6px; padding:5px 0 8px}
+#screen-audio {width:100%; max-width:32rem; height:42px}
+#screen-status {color:#d0ddc6; font-size:.85rem}

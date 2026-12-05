@@ -133,7 +133,8 @@ function drawPractice() {
 }
 
 function soundClick(time, accent, output) {
-  const osc = audio.createOscillator(), envelope = audio.createGain();
+  const context = output.context;
+  const osc = context.createOscillator(), envelope = context.createGain();
   osc.frequency.value = accent ? 1200 : 800;
   envelope.gain.setValueAtTime(.0001, time);
   envelope.gain.exponentialRampToValueAtTime(.16, time + .002);
