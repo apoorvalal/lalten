@@ -43,12 +43,13 @@ The [parallel-mode guide](https://lalten.org/generativemusic/#harmony) has playa
 ## Run from source or rebuild
 
 ```sh
-uv run --locked chordo-ft
+bash scripts/fetch-model.sh
+uv run --locked --python 3.12 chordo-ft
 ```
 
-Run `bash scripts/build-release.sh` to build the Python wheel and a CPython 3.12 application archive for the build host's platform. The wheel can also be installed with `uv pip install dist/*.whl` in an active environment with compatible ONNX Runtime and NumPy wheels.
+The fetch script verifies the pinned INT8 export and downloads it when needed. The release build also runs this step. Run `bash scripts/build-release.sh` to build the Python wheel and a CPython 3.12 application archive for the build host's platform. The wheel can also be installed with `uv pip install dist/*.whl` in an active environment with compatible ONNX Runtime and NumPy wheels.
 
-The local full-precision checkpoint for fine-tuning lives in `models/chordcraft/model.safetensors`. To fetch the same snapshot again, run the following command.
+For a fine-tuning experiment, the following optional download includes the full-precision checkpoint at `models/chordcraft/model.safetensors`.
 
 ```sh
 uvx --from huggingface-hub hf download ckeen302/chordcraft-chord-transformer --revision 403638cb3da538df18e9a2ee1c3362f1d62a6649 --local-dir models/chordcraft

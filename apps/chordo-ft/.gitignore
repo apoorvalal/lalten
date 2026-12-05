@@ -1,0 +1,13 @@
+# Deployment archive and temporary release directories
+*.pyz
+/.release.*/
+
+# Restore the pinned runtime model with source/scripts/fetch-model.sh.
+*.onnx
+*.onnx.*.tmp
+*.safetensors
+/source/models/
+/source/data/
+/source/.venv/
+/source/dist/
+/source/build/

@@ -50,7 +50,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="RoboEno", version="0.1.0", lifespan=lifespan,
-    description="Sample a ChordCraft progression and play it as a slow-moving pad in Strudel.",
+    description="Generate chord phrases and solo-practice charts for the RoboEno player, with MIDI voicings and Strudel export.",
 )
 web = Path(__file__).with_name("web")
 app.mount("/ui", StaticFiles(directory=web), name="ui")

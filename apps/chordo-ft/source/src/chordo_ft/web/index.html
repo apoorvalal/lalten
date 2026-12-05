@@ -6,11 +6,11 @@
   <meta property="og:title" content="RoboEno">
   <meta property="og:image" content="https://lalten.org/generativemusic/ui/roboeno.webp">
   <meta property="og:image:alt" content="A bald profile drawn in map contours on cream paper.">
-  <link rel="stylesheet" href="./ui/style.css?v=12b0bd7d">
-  <script defer src="./ui/sound.js?v=e3a6e2a1"></script>
-  <script defer src="./ui/practice.js?v=306a2271"></script>
+  <link rel="stylesheet" href="./ui/style.css?v=c9f14244">
+  <script defer src="./ui/sound.js?v=a1400d30"></script>
+  <script defer src="./ui/practice.js?v=5f0cdf0b"></script>
   <script defer src="./ui/music.js?v=4ceb0e4f"></script>
-  <script defer src="./ui/background.js?v=5094a479"></script>
+  <script defer src="./ui/background.js?v=e79bbd8d"></script>
   <script defer src="./ui/study.js?v=2a996430"></script>
   <script defer src="./ui/tabs.js?v=4eaa4f51"></script>
 </head>
@@ -62,7 +62,10 @@
         <label>Bars per section<select id="track-length" name="length"><option value="">4 or 8</option></select></label>
       </form>
       <div class="sound-controls" aria-label="Playback controls">
-        <label>Tempo (BPM)<input id="tempo" type="number" min="20" max="180" step="1" value="60"></label>
+        <div class="tempo-controls">
+          <label>Tempo (BPM)<input id="tempo" type="number" min="20" max="180" step="1" value="60"></label>
+          <label class="click-control"><input type="checkbox" id="click-track"> Metronome</label>
+        </div>
         <label>Texture<select id="texture"><option value="pad">Sustained pad</option><option value="arps">Pad + twin arps</option></select></label>
         <label>Voicing<select id="voicing"><option value="original">Voice-led</option><option value="close">Close position</option><option value="open">Open position</option></select></label>
         <div class="doublings"><label><input type="checkbox" id="bass-octave"> Bass octave</label><label><input type="checkbox" id="top-octave"> Upper octave</label></div>
@@ -82,12 +85,9 @@
       </div>
       <div id="score" aria-label="Chord sequence"></div>
       <p id="bridge-tip" hidden></p>
-      <div class="transport">
-        <a id="strudel" target="_blank" rel="noopener" hidden>Open in Strudel ↗</a>
-      </div>
       <div id="practice-tools">
-        <label><input type="checkbox" id="click-track"> Metronome</label>
         <a id="replay-track">Link to this track</a>
+        <a id="strudel" target="_blank" rel="noopener" hidden>Open in Strudel ↗</a>
       </div>
     </section>
     <p id="status" role="status" aria-live="polite"></p>
@@ -152,7 +152,7 @@
         <div><p>Caden Keen trained ChordCraft, a 14.3-million-parameter transformer, on chord charts from Chordonomicon. RoboEno uses those published weights. Given a mode, mood, genre and phrase length, the model predicts one chord at a time. Each prediction gives a root relative to the tonic and a chord quality.</p>
           <p>With <strong>ChordCraft</strong> selected, press <strong>Random track</strong> and Lalten runs the model once per chord in each distinct section. Choose a form, key, major or minor mode, mood, genre and 2–16 bars per section. Choose a mood to apply it throughout, or use <strong>Vary by section</strong> for contrasting phrases. In the C-major AABA example, eight bars of A and eight of B fill a 32-bar chart because each A uses the same notes. The opening two predictions are a major seventh on the tonic and a major triad five semitones above it. In C that gives you <strong>Cmaj7 → F</strong>. In G it gives you <strong>Gmaj7 → C</strong>.</p>
           <p>The <strong>Harmony</strong> menu also has two practice challenges. Coltrane moves between key centers a major third apart every two bars. In the <a href="?practice=37&amp;key=C&amp;harmony=coltrane&amp;form=ABA&amp;length=2&amp;bpm=72#player">six-bar Coltrane study</a>, land on E over Cmaj9, C over A♭6, then G♯ over Emaj7. Each is the third of the new tonic. With an odd number of bars, the last center gets a three-bar ii–V–I cadence. Bird draws a fresh root and chord quality independently on every bar, so even two adjacent chords on the same root are possible. Section letters mark your place in these drills. ChordCraft supplies the progressions in the model setting.</p>
-          <p>The server voices the chords and returns their names, MIDI note numbers, and a basic Strudel score. Generating and returning this AABA chart took a median of 43 milliseconds across five local requests with the model already loaded.</p>
+          <p>The server voices the chords and returns their names, MIDI note numbers, and a basic Strudel score.</p>
           <p class="deploy-links"><a href="./practice?key=C&amp;seed=37">Inspect the chart and voicings (JSON)</a> · <a href="https://huggingface.co/ckeen302/chordcraft-chord-transformer">ChordCraft model card</a> · <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon">Training data</a></p>
         </div>
       </section>
@@ -176,7 +176,7 @@
       <section class="deploy-step">
         <h3>What ships to the runner</h3>
         <div><p>The full-precision ChordCraft checkpoint is 57.2 MB. We use the publisher’s ONNX export, which stores many of the weights as 8-bit integers and takes up just 15.1 MB. ONNX Runtime loads it once at startup and uses its CPU backend with one thread per operation.</p>
-          <p>On the build machine, <code>uv</code> builds the app and installs the exact dependency versions in its lockfile. <code>shiv</code> bundles those libraries, the model, its chord vocabulary and the web player into a single Python archive. That 59 MB file is the release we copy to Hetzner.</p>
+          <p>On the build machine, the release script verifies the model checksum and downloads the pinned ONNX export if needed. Then <code>uv</code> builds the app and installs the exact dependency versions in its lockfile. <code>shiv</code> bundles those libraries, the model, its chord vocabulary and the web player into a single Python archive. That 59 MB file is the release we copy to Hetzner.</p>
           <details class="build-example">
             <summary>Build and run the release</summary>
             <p>From the RoboEno project on x86-64 Linux with <code>uv</code> and CPython 3.12, build the archive and start a local player.</p>

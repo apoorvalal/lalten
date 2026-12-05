@@ -182,7 +182,7 @@ screenButton.addEventListener("click", () => {
   screenPanel.hidden = false;
   refreshScreenLoop();
 });
-clickTrack.addEventListener("change", refreshScreenLoop);
+clickTrack.addEventListener("change", () => refreshSound(clickTrack));
 screenAudio.addEventListener("playing", () => {
   if (!screenLoop?.url) return;
   if (navigator.mediaSession) navigator.mediaSession.playbackState = "playing";

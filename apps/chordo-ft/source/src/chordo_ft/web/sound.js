@@ -36,6 +36,7 @@ function setVoices() {
   arpeggios = voices.map(arpBar);
 }
 function restoreSound(params) {
+  clickTrack.checked = params.get("click") === "1";
   const bpm = params.get("bpm");
   if (validTempo(bpm)) chosenTempo = Number(bpm);
   for (const [name, input] of [["voicing", voicingInput], ["texture", textureInput]]) {

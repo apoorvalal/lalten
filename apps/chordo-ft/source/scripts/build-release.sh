@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 
+bash scripts/fetch-model.sh
 uv lock --check
 uv build --wheel --out-dir "$stage/wheel"
 uv export --locked --no-dev --no-emit-project --output-file "$stage/requirements.txt" > /dev/null

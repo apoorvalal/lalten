@@ -167,6 +167,7 @@ function updateTrackLinks() {
   if (params.has("mix") || Number(phaseInput.value)) params.set("texture", textureInput.value);
   if (Number(phaseInput.value)) params.set("reich", phaseInput.value);
   if (Number(roomInput.value) !== 20) params.set("reverb", roomInput.value);
+  if (clickTrack.checked) params.set("click", "1");
   if (bassOctave.checked) params.set("bass", "1");
   if (topOctave.checked) params.set("top", "1");
   const replay = new URL(location.pathname, location.origin);
