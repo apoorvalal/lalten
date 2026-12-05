@@ -7,7 +7,6 @@ const play = document.querySelector("#play");
 const statusLine = document.querySelector("#status");
 const link = document.querySelector("#strudel");
 const generateButton = document.querySelector("#generate");
-const chordSeconds = 8;
 let phrase, audio, playback;
 let studyAudio, audioAction = 0;
 
@@ -34,12 +33,7 @@ function draw() {
     const roll = document.createElement("div");
     roll.className = "roll";
     roll.setAttribute("aria-hidden", "true");
-    for (const midi of phrase.voicings[i]) {
-      const tone = document.createElement("span");
-      tone.className = "tone";
-      tone.style.bottom = ((midi - 40) / 48 * 100) + "%";
-      roll.append(tone);
-    }
+    drawRoll(roll, voices[i]);
     const label = document.createElement("span");
     label.className = "chord";
     label.textContent = chord;
@@ -49,7 +43,17 @@ function draw() {
   position.textContent = phrase.chords.length + " chords";
 }
 
-function soundChord(notes, time, destination, duration = chordSeconds) {
+function drawRoll(roll, notes) {
+  roll.replaceChildren();
+  for (const midi of notes) {
+    const tone = document.createElement("span");
+    tone.className = "tone";
+    tone.style.bottom = Math.max(0, Math.min(97, (midi - 30) / 66 * 100)) + "%";
+    roll.append(tone);
+  }
+}
+
+function soundChord(notes, time, destination, duration) {
   const release = Math.min(2.8, duration * .35);
   const filter = audio.createBiquadFilter();
   filter.type = "lowpass";
@@ -83,39 +87,14 @@ function soundChord(notes, time, destination, duration = chordSeconds) {
 function start() {
   const output = audio.createGain();
   output.connect(audio.destination);
-  const origin = audio.currentTime + .05;
-  let next = 0, active = -1;
-  function tick() {
-    const elapsed = audio.currentTime - origin;
-    const index = Math.max(0, Math.floor(elapsed / chordSeconds));
-    next = Math.max(next, index);
-    while (next * chordSeconds < elapsed + .35) {
-      const time = Math.max(origin + next * chordSeconds, audio.currentTime + .01);
-      soundChord(phrase.voicings[next % phrase.chords.length], time, output);
-      next++;
-    }
-    const bar = index % phrase.chords.length;
-    if (bar !== active) {
-      if (active >= 0) score.children[active].classList.remove("active");
-      score.children[bar].classList.add("active");
-      position.textContent = (bar + 1) + " / " + phrase.chords.length;
-      active = bar;
-    }
-  }
-  const advance = phrase.form ? practiceClock(output, origin) : tick;
-  advance();
-  playback = {output, timer: setInterval(advance, 60)};
-  tempoInput.disabled = Boolean(phrase.form);
+  playback = startTransport(output);
   play.textContent = "■ Stop loop";
   play.setAttribute("aria-pressed", "true");
 }
 
 function stop() {
   if (!playback) return;
-  const {output, timer} = playback;
-  clearInterval(timer);
-  output.gain.linearRampToValueAtTime(0, audio.currentTime + .08);
-  setTimeout(() => output.disconnect(), 110);
+  playback.stop();
   playback = undefined;
   score.querySelector(".active")?.classList.remove("active");
   if (phrase.form) practiceReady();
@@ -175,7 +154,7 @@ play.addEventListener("click", async () => {
 });
 
 let loadId = 0;
-async function loadTrack(url, message, tempo) {
+async function loadTrack(url, message) {
   const id = ++loadId;
   generateButton.disabled = true;
   randomTrackButton.disabled = true;
@@ -188,8 +167,10 @@ async function loadTrack(url, message, tempo) {
     const resume = Boolean(playback);
     stop();
     phrase = result;
+    phrase.request = new URL(url, location.href).searchParams;
+    tempoInput.value = chosenTempo ?? phrase.bpm ?? 30;
+    setVoices();
     if (phrase.form) {
-      tempoInput.value = validTempo(tempo) ? tempo : phrase.bpm;
       for (const [field, value] of Object.entries({key: phrase.key, mode: phrase.mode, mood: phrase.mood_a, length: phrase.section_bars})) {
         const control = form.elements.namedItem(field);
         if (field === "key" && ![...control.options].some(o => o.value === value)) control.add(new Option(value, value));
@@ -197,8 +178,7 @@ async function loadTrack(url, message, tempo) {
       }
     }
     draw();
-    if (phrase.form) updatePracticeExport();
-    else link.href = phrase.play_url;
+    updateTrackLinks();
     link.hidden = false;
     play.disabled = false;
     if (resume) start();
@@ -215,6 +195,7 @@ async function loadTrack(url, message, tempo) {
 function generate(seed) {
   const params = new URLSearchParams(new FormData(form));
   if (seed !== null) params.set("seed", seed);
+  if (chosenTempo !== null) params.set("bpm", chosenTempo);
   return loadTrack("./generate?" + params, "Generating a phrase…");
 }
 form.addEventListener("submit", event => {
@@ -228,10 +209,19 @@ window.addEventListener("pagehide", () => {
 });
 function loadInitialTrack() {
   const query = new URLSearchParams(location.search);
+  restoreSound(query);
   const seed = query.get("seed");
   if (!query.has("practice") && seed !== null) {
+    for (const name of ["key", "mood", "mode", "length"]) {
+      const select = form.elements.namedItem(name);
+      const value = query.get(name);
+      if (name === "key" && ["C#", "D#", "Gb", "G#", "A#"].includes(value)) select.add(new Option(value,value));
+      if ([...select.options].some(o => o.value === value)) select.value = value;
+    }
     generate(/^\d{1,10}$/.test(seed) && Number(seed) <= 4294967295 ? seed : null);
   } else {
-    loadPractice(query.get("practice"), query.get("key"), Number(query.get("bpm")));
+    const requested = query.get("form") || (query.has("practice") ? "AABA" : "random");
+    if ([...formInput.options].some(o => o.value === requested)) formInput.value = requested;
+    loadPractice(query.get("practice"), query.get("key"));
   }
 }

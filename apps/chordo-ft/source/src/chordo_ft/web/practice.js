@@ -1,32 +1,36 @@
 "use strict";
 
 const randomTrackButton = document.querySelector("#random-track");
-const tempoInput = document.querySelector("#tempo");
+const formInput = document.querySelector("#track-form");
 const keepKey = document.querySelector("#lock-key");
 const clickTrack = document.querySelector("#click-track");
 const trackCode = document.querySelector("#track-code");
 const copyTrack = document.querySelector("#copy-track");
 let practiceBars = [];
 
-function loadPractice(seed, key, tempo) {
+function loadPractice(seed, key) {
   const params = new URLSearchParams();
   if (seed !== null && /^\d{1,10}$/.test(seed) && Number(seed) <= 4294967295) params.set("seed", seed);
   if (key && /^[A-G](?:b|#)?$/.test(key) && !["Cb", "E#", "Fb", "B#"].includes(key)) params.set("key", key);
-  return loadTrack("./practice?" + params, "Writing an AABA backing track…", tempo);
+  params.set("form", formInput.value);
+  if (chosenTempo !== null) params.set("bpm", chosenTempo);
+  return loadTrack("./practice?" + params, "Writing a backing track…");
 }
 randomTrackButton.addEventListener("click", () => {
   loadPractice(null, keepKey.checked ? form.elements.namedItem("key").value : null);
 });
 
-function validTempo(value) {
-  return Number.isInteger(Number(value)) && Number(value) >= 40 && Number(value) <= 180;
-}
+formInput.addEventListener("change", () => {
+  const key = keepKey.checked ? form.elements.namedItem("key").value : phrase?.key;
+  loadPractice(phrase?.seed ?? null, key);
+});
 function showPracticeTools(enabled) {
-  for (const id of ["practice-summary", "practice-cues", "bridge-tip", "practice-tools", "practice-export"]) {
+  for (const id of ["practice-summary", "practice-cues", "bridge-tip"]) {
     document.getElementById(id).hidden = !enabled;
   }
+  document.querySelector("#practice-export").hidden = false;
   score.classList.toggle("form-score", enabled);
-  document.querySelector("#score-title").textContent = enabled ? "AABA backing track" : "Chord progression";
+  document.querySelector("#score-title").textContent = enabled ? phrase.form_id + " backing track" : "Chord progression";
   play.textContent = enabled ? "▶ Count in & play" : "▶ Play loop";
 }
 document.querySelector("#track-key").addEventListener("change", () => { keepKey.checked = true; });
@@ -39,12 +43,12 @@ function showCue(bar) {
   document.querySelector("#next-chord").textContent = chordName(phrase.chords[(bar + 1) % phrase.chords.length]);
 }
 function practiceReady() {
-  tempoInput.disabled = false;
   position.textContent = "4-beat count-in";
   showCue(0);
 }
 function bridgeTip() {
-  const lastA = 2 * phrase.section_bars - 1, bridge = lastA + 1;
+  const section = phrase.form.findIndex(label => label.startsWith("B"));
+  const bridge = section * phrase.section_bars, lastA = bridge - 1;
   const notesA = phrase.tones[lastA], notesB = phrase.tones[bridge];
   const natural = {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11};
   const pc = name => (natural[name[0]] + [...name].filter(c => c === "♯").length
@@ -60,7 +64,7 @@ function bridgeTip() {
     }
   }
   const size = ["", "a half step", "a whole step", "a minor third", "a major third", "a fourth", "a tritone"][best.distance];
-  return `End A2 on ${best.from} over ${chordName(phrase.chords[lastA])}, then move ${best.movement > 0 ? "up" : "down"} ${size} to ${best.to} over ${chordName(phrase.chords[bridge])}. Bring your opening rhythm back on A3.`;
+  return `End ${phrase.form[section - 1]} on ${best.from} over ${chordName(phrase.chords[lastA])}, then move ${best.movement > 0 ? "up" : "down"} ${size} to ${best.to} over ${chordName(phrase.chords[bridge])} as ${phrase.form[section]} begins.`;
 }
 function drawPractice() {
   practiceBars = [];
@@ -68,7 +72,7 @@ function drawPractice() {
   document.querySelector("#practice-summary").textContent = `${chordName(phrase.key)} ${phrase.mode} · 4/4 · ${phrase.chords.length} bars · one chord per bar`;
   for (const [section, name] of phrase.form.entries()) {
     const row = document.createElement("div");
-    row.className = "section-row";
+    row.className = name.startsWith("A") ? "section-row" : "section-row contrast";
     const label = document.createElement("strong");
     label.className = "section-label";
     label.textContent = name;
@@ -101,55 +105,35 @@ function soundClick(time, accent, output) {
   osc.start(time);
   osc.stop(time + .05);
 }
-function practiceClock(output, origin) {
-  const beat = 60 / Number(tempoInput.value);
-  let next = 0, displayed = -1, activeBar = -1;
-  return () => {
-    const now = audio.currentTime;
-    const pulse = Math.max(0, Math.floor((now - origin) / beat));
-    next = Math.max(next, pulse);
-    while (origin + next * beat < now + .2) {
-      const time = Math.max(origin + next * beat, now + .004);
-      if (next < 4 || clickTrack.checked) soundClick(time, next % 4 === 0, output);
-      if (next >= 4 && next % 4 === 0) {
-        const bar = (next / 4 - 1) % practiceBars.length;
-        soundChord(phrase.voicings[bar], time, output, 4 * beat);
-      }
-      next++;
-    }
-    if (displayed === pulse) return;
-    displayed = pulse;
-    if (pulse < 4) {
-      position.textContent = `Count-in ${pulse + 1} / 4`;
-      return;
-    }
-    const bar = Math.floor((pulse - 4) / 4) % practiceBars.length;
-    if (bar !== activeBar) {
-      practiceBars[activeBar]?.classList.remove("active");
-      practiceBars[bar].classList.add("active");
-      activeBar = bar;
-      showCue(bar);
-    }
-    const section = phrase.form[Math.floor(bar / phrase.section_bars)];
-    position.textContent = `${section} · bar ${bar % phrase.section_bars + 1}/${phrase.section_bars} · beat ${pulse % 4 + 1}/4`;
-  };
-}
-function updatePracticeExport() {
-  const bpm = Number(tempoInput.value);
-  const code = phrase.strudel.replace(`setcpm(${phrase.bpm} / 4)`, `setcpm(${bpm} / 4)`);
+function updateTrackLinks() {
+  const code = exportScore();
   trackCode.value = code;
   link.href = "https://strudel.cc/#" + encodeURIComponent(btoa(code));
+  const params = new URLSearchParams();
+  if (phrase.form) {
+    params.set("practice", phrase.seed);
+    params.set("key", phrase.key);
+    if (phrase.form_id !== "AABA") params.set("form", phrase.form_id);
+  } else {
+    for (const [name, value] of phrase.request) params.set(name, value);
+    params.set("seed", phrase.seed);
+  }
+  params.set("bpm", currentBpm());
+  if (voicingInput.value !== "original") params.set("voicing", voicingInput.value);
+  if (textureInput.value !== "pad" || Number(phaseInput.value)) params.set("texture", textureInput.value);
+  if (Number(phaseInput.value)) params.set("reich", phaseInput.value);
+  if (Number(roomInput.value) !== 20) params.set("reverb", roomInput.value);
+  if (bassOctave.checked) params.set("bass", "1");
+  if (topOctave.checked) params.set("top", "1");
   const replay = new URL(location.pathname, location.origin);
-  replay.search = new URLSearchParams({practice: phrase.seed, key: phrase.key, bpm});
+  replay.search = params;
   document.querySelector("#replay-track").href = replay;
-  document.querySelector("#sample-settings").textContent = `A sections: ${phrase.mood_a}. Bridge: ${phrase.mood_b}. Genre: ${phrase.genre}. Temperature ${phrase.temperature} · top-p ${phrase.top_p} · seed ${phrase.seed}.`;
+  const moods = Object.entries(phrase.section_moods || {}).map(([label,mood]) => label + " · " + mood);
+  document.querySelector("#sample-settings").textContent = phrase.form ?
+    `${moods.join(" / ")}. Genre · ${phrase.genre}. Temperature ${phrase.temperature} · top-p ${phrase.top_p} · seed ${phrase.seed}.` :
+    `${phrase.chords.length} bars · seed ${phrase.seed}`;
   copyTrack.textContent = "Copy code";
 }
-tempoInput.addEventListener("change", () => {
-  if (!phrase?.form) return;
-  if (!validTempo(tempoInput.value)) tempoInput.value = phrase.bpm;
-  updatePracticeExport();
-});
 copyTrack.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(trackCode.value);

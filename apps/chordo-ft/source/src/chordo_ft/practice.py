@@ -1,11 +1,19 @@
+from collections import Counter
 from random import Random
+from typing import Literal, get_args
 
 from pydantic import BaseModel
 
 from .generator import FLATS, SHARPS, Generator, player_url
 
 
+Form = Literal["AABA", "AB", "ABA", "ABAB", "AABB", "ABAC", "ABACA", "ABACABA", "ABCBA", "ABCD"]
+FORMS = get_args(Form)
+
+
 class PracticeTrack(BaseModel):
+    form_id: Form
+    section_moods: dict[str, str]
     seed: int
     key: str
     mode: str
@@ -71,7 +79,10 @@ def chart_chord(key: str, offset: int, quality: str, intervals: list[int]) -> tu
     return root + ("" if quality == "maj" else quality), tones
 
 
-def make_practice(generator: Generator, seed: int, locked_key: str | None) -> PracticeTrack:
+def make_practice(generator: Generator, seed: int, locked_key: str | None,
+                  form_id: Form | Literal["random"] = "AABA", tempo: int | None = None) -> PracticeTrack:
+    if form_id == "random":
+        form_id = Random(seed).choice(FORMS)
     rng = Random(seed)
     drawn_key = rng.choice("C Db D Eb E F F# G Ab A Bb B".split())
     key = locked_key or drawn_key
@@ -80,16 +91,21 @@ def make_practice(generator: Generator, seed: int, locked_key: str | None) -> Pr
     mood_a = rng.choice(("dreamy", "romantic", "nostalgic", "melancholic"))
     mood_b = rng.choice([m for m in ("tense", "uplifting", "jazz", "dreamy", "epic") if m != mood_a])
     bars = rng.choice((4, 8))
-    bpm = rng.choice((56, 60, 64, 68, 72, 76, 80, 84))
+    drawn_bpm = rng.choice((56, 60, 64, 68, 72, 76, 80, 84))
+    bpm = tempo if tempo is not None else drawn_bpm
     temperature = rng.choice((0.72, 0.84, 0.96, 1.08))
     top_p = rng.choice((0.85, 0.9, 0.95, 0.98))
     sampling = {"temperature": temperature, "top_p": top_p}
-    a = generator.sample(mode, mood_a, genre, bars, rng.getrandbits(32), **sampling)
-    b = generator.sample(mode, mood_b, genre, bars, rng.getrandbits(32),
-                         avoid_first_root=a[0].split(":")[0], **sampling)
-
-    sections = []
-    for degrees in (a, b):
+    moods = {"A": mood_a, "B": mood_b}
+    sections = {}
+    starts = set()
+    for letter in dict.fromkeys(form_id):
+        if letter not in moods:
+            moods[letter] = rng.choice([m for m in ("dreamy", "romantic", "tense", "epic", "nostalgic", "uplifting")
+                                        if m not in moods.values()])
+        degrees = generator.sample(mode, moods[letter], genre, bars, rng.getrandbits(32),
+                                   avoid_first_roots=starts, **sampling)
+        starts.add(degrees[0].split(":")[0])
         _, voices, _ = generator.arrange(degrees, key, mode)
         chords, tones = [], []
         for token in degrees:
@@ -97,11 +113,15 @@ def make_practice(generator: Generator, seed: int, locked_key: str | None) -> Pr
             chord, notes = chart_chord(key, int(offset), quality, generator.intervals[quality])
             chords.append(chord)
             tones.append(notes)
-        sections.append((chords, voices, tones))
-    form = ["A1", "A2", "B", "A3"]
+        sections[letter] = chords, voices, tones
+    counts, seen = Counter(form_id), Counter()
+    form = []
     chords, voicings, tones, chart, lines = [], [], [], [], []
-    for label in form:
-        names, voices, notes = sections[1 if label == "B" else 0]
+    for letter in form_id:
+        seen[letter] += 1
+        label = f"{letter}{seen[letter]}" if counts[letter] > 1 else letter
+        form.append(label)
+        names, voices, notes = sections[letter]
         chords.extend(names)
         voicings.extend(voices)
         tones.extend(notes)
@@ -110,7 +130,7 @@ def make_practice(generator: Generator, seed: int, locked_key: str | None) -> Pr
     code = "\n".join([f"// RoboEno | {key} {mode} | 4/4 | seed {seed}", *chart,
                       f"setcpm({bpm} / 4)", "note(`<", *lines, ">`)",
                       '  .s("triangle").attack(.55).release(1.4)',
-                      '  .lpf(sine.range(450, 1400).slow(7)).room(.75).gain(.23)'])
-    return PracticeTrack(seed=seed, key=key, mode=mode, genre=genre, mood_a=mood_a, mood_b=mood_b,
+                      '  .lpf(sine.range(450, 1400).slow(7)).room(.2).gain(.23)'])
+    return PracticeTrack(form_id=form_id, section_moods=moods, seed=seed, key=key, mode=mode, genre=genre, mood_a=mood_a, mood_b=mood_b,
                          temperature=temperature, top_p=top_p, bpm=bpm, section_bars=bars, form=form,
                          chords=chords, voicings=voicings, tones=tones, strudel=code, play_url=player_url(code))

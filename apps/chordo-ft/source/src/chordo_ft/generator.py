@@ -1,3 +1,4 @@
+from collections.abc import Collection
 import base64
 import json
 from pathlib import Path
@@ -29,7 +30,10 @@ class Generator:
 
     def sample(self, mode: str, mood: str, genre: str, length: int, seed: int, *,
                temperature: float = 0.9, top_p: float = 0.95,
-               avoid_first_root: str | None = None) -> list[str]:
+               avoid_first_root: str | None = None, avoid_first_roots: Collection[str] = ()) -> list[str]:
+        excluded_roots = set(avoid_first_roots)
+        if avoid_first_root is not None:
+            excluded_roots.add(avoid_first_root)
         controls = ["<bos>", f"mode:{mode}", f"genre:{genre}", f"mood:{mood}", f"len:{length}"]
         ids = [self.ids[token] for token in controls]
         rng = np.random.default_rng(seed)
@@ -38,8 +42,8 @@ class Generator:
             logits = self.model.run(["logits"], {"input_ids": inputs})[0][0, -1]
             history = ids[len(controls):]
             blocked = {ids[-1]}
-            if not history and avoid_first_root is not None:
-                blocked.update(i for i, root in self.roots.items() if root == avoid_first_root)
+            if not history and excluded_roots:
+                blocked.update(i for i, root in self.roots.items() if root in excluded_roots)
             # Mask the chord that would immediately repeat a complete block, e.g. ABAB.
             for width in range(2, (len(history) + 1) // 2 + 1):
                 tail = history[-(2 * width - 1):]
@@ -61,7 +65,7 @@ class Generator:
             ids.append(int(rng.choice(allowed[candidates], p=mass / mass.sum())))
         return [self.tokens[i] for i in ids[len(controls):]]
 
-    def arrange(self, degrees: list[str], key: str, mode: str) -> tuple[list[str], list[list[int]], str]:
+    def arrange(self, degrees: list[str], key: str, mode: str, *, bpm: int = 30) -> tuple[list[str], list[list[int]], str]:
         use_flats = "b" in key or key == "F" or (mode == "minor" and key in {"C", "D", "G"})
         names = FLATS if use_flats else SHARPS
         tonic = names.index(key)
@@ -84,9 +88,9 @@ class Generator:
             voicings.append([bass, *previous])
         pattern = " ".join("[" + ",".join(map(str, notes)) + "]" for notes in voicings)
         code = (
-            f'setcpm(15)\nnote("<{pattern}>/2")\n'
+            f'setcpm({bpm} / 4)\nnote("<{pattern}>")\n'
             '  .s("triangle").attack(1).release(3)\n'
-            '  .lpf(sine.range(450, 1400).slow(7)).room(.75).gain(.23)'
+            '  .lpf(sine.range(450, 1400).slow(7)).room(.2).gain(.23)'
         )
         return chords, voicings, code
 

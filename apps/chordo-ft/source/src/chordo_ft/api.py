@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from .generator import Generator, player_url
-from .practice import PracticeTrack, make_practice
+from .practice import Form, PracticeTrack, make_practice
 
 
 Key = Literal["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb",
@@ -26,9 +26,11 @@ class Settings(BaseModel):
                    "metal", "rap", "soul", "jazz", "reggae", "electronic"] = "any"
     length: int = Field(4, ge=2, le=16)
     seed: int | None = Field(None, ge=0, le=2**32 - 1)
+    bpm: int = Field(30, ge=20, le=180)
 
 
 class Phrase(BaseModel):
+    bpm: int
     seed: int
     chords: list[str]
     voicings: list[list[int]]
@@ -53,8 +55,8 @@ app.mount("/ui", StaticFiles(directory=web), name="ui")
 def generate(generator: Generator, settings: Settings) -> Phrase:
     seed = settings.seed if settings.seed is not None else randbits(32)
     degrees = generator.sample(settings.mode, settings.mood, settings.genre, settings.length, seed)
-    chords, voicings, code = generator.arrange(degrees, settings.key, settings.mode)
-    return Phrase(seed=seed, chords=chords, voicings=voicings, strudel=code, play_url=player_url(code))
+    chords, voicings, code = generator.arrange(degrees, settings.key, settings.mode, bpm=settings.bpm)
+    return Phrase(bpm=settings.bpm, seed=seed, chords=chords, voicings=voicings, strudel=code, play_url=player_url(code))
 
 
 @app.get("/", include_in_schema=False)
@@ -81,6 +83,8 @@ def open_strudel(request: Request, settings: Annotated[Settings, Query()]):
 
 @app.get("/practice")
 def practice_track(request: Request, response: Response, key: Key | None = None,
+                   form: Form | Literal["random"] = "AABA",
+                   bpm: Annotated[int | None, Query(ge=20, le=180)] = None,
                    seed: Annotated[int | None, Query(ge=0, le=2**32 - 1)] = None) -> PracticeTrack:
     response.headers["Cache-Control"] = "no-store"
-    return make_practice(request.app.state.generator, randbits(32) if seed is None else seed, key)
+    return make_practice(request.app.state.generator, randbits(32) if seed is None else seed, key, form, bpm)

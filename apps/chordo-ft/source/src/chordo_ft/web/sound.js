@@ -1,0 +1,272 @@
+"use strict";
+
+const tempoInput = document.querySelector("#tempo");
+const textureInput = document.querySelector("#texture");
+const voicingInput = document.querySelector("#voicing");
+const bassOctave = document.querySelector("#bass-octave");
+const topOctave = document.querySelector("#top-octave");
+const roomInput = document.querySelector("#reverb");
+const phaseInput = document.querySelector("#reich");
+let chosenTempo = null;
+let voices = [], arpeggios = [];
+let impulse;
+
+function validTempo(value) {
+  return Number.isInteger(Number(value)) && Number(value) >= 20 && Number(value) <= 180;
+}
+function currentBpm() {
+  return validTempo(tempoInput.value) ? Number(tempoInput.value) : chosenTempo ?? phrase?.bpm ?? 30;
+}
+function applyVoicing(notes) {
+  const [bass, ...upper] = notes;
+  let result = [...notes];
+  if (voicingInput.value === "close") {
+    result = [...new Set(notes.map(n => bass + (n - bass) % 12))].sort((a,b) => a-b);
+    if (result.length === 1 && notes.length > 1) result.push(bass + 12);
+  } else if (voicingInput.value === "open") {
+    result = [bass, ...upper.map((n,i) => n + (i % 2 === 0 ? 12 : 0))].sort((a,b) => a-b);
+  }
+  if (bassOctave.checked) result.unshift(bass - 12);
+  if (topOctave.checked) result.push(result[result.length - 1] + 12);
+  return [...new Set(result)];
+}
+function setVoices() {
+  voices = phrase.voicings.map(applyVoicing);
+  arpeggios = voices.map(arpBar);
+}
+function restoreSound(params) {
+  const bpm = params.get("bpm");
+  if (validTempo(bpm)) chosenTempo = Number(bpm);
+  for (const [name, input] of [["voicing", voicingInput], ["texture", textureInput]]) {
+    if ([...input.options].some(o => o.value === params.get(name))) input.value = params.get(name);
+  }
+  bassOctave.checked = params.get("bass") === "1";
+  topOctave.checked = params.get("top") === "1";
+  for (const [name, input] of [["reverb", roomInput], ["reich", phaseInput]]) {
+    if (params.has(name) && Number.isFinite(Number(params.get(name)))) input.value = params.get(name);
+  }
+  if (!params.has("texture") && Number(phaseInput.value) > 0) textureInput.value = "arps";
+  updateSoundLabels();
+}
+function updateSoundLabels() {
+  document.querySelector("#room-value").value = roomInput.value + "%";
+  document.querySelector(".phase-dial").style.setProperty("--angle", (-135 + Number(phaseInput.value)*135) + "deg");
+  document.querySelector("#phase-value").value = "+" + Number(phaseInput.value).toFixed(2) + "%";
+}
+function arpBar(notes) {
+  return Array.from({length:8}, (_, step) => notes[step % notes.length]);
+}
+function exportScore() {
+  const bpm = currentBpm(), room = Number(roomInput.value) / 100;
+  const arps = textureInput.value === "arps";
+  const notes = arps ? arpeggios.map(bar => bar.join(" ")) : voices.map(chord => chord.join(","));
+  const width = phrase.section_bars || notes.length;
+  const lines = [], chart = [];
+  for (let bar = 0; bar < notes.length; bar += width) {
+    const label = phrase.form?.[bar / width] || "Phrase";
+    chart.push("// " + label + " | " + phrase.chords.slice(bar,bar+width).join(" | "));
+    lines.push("  " + notes.slice(bar,bar+width).map(n => "[" + n + "]").join(" "));
+  }
+  const pattern = 'note(`<\n' + lines.join("\n") + '\n>`)';
+  const sound = arps ? '.s("triangle").attack(.012).decay(.15).sustain(.25).release(.18).gain(.16)' :
+    '.s("triangle").attack(.55).release(1.4).lpf(sine.range(450, 1400).slow(7)).gain(.23)';
+  const part = pattern + "\n  " + sound + ".room(" + room + ")";
+  const ratio = (1 + Number(phaseInput.value)/100).toFixed(4);
+  const music = arps ? "const arp = " + part + "\nstack(arp.pan(.3), arp.fast(" + ratio + ").pan(.7))" : part;
+  return ["// RoboEno | " + phrase.chords.length + " bars | seed " + phrase.seed, ...chart,
+    "setcpm(" + bpm + " / 4)", music].join("\n");
+}
+
+function refreshSound(changed) {
+  updateSoundLabels();
+  if (!phrase) return;
+  if ([voicingInput, bassOctave, topOctave].includes(changed)) {
+    setVoices();
+    score.querySelectorAll(".roll").forEach((roll, i) => drawRoll(roll, voices[i]));
+  }
+  updateTrackLinks();
+}
+tempoInput.addEventListener("input", () => {
+  if (!validTempo(tempoInput.value)) return;
+  chosenTempo = Number(tempoInput.value);
+  refreshSound(tempoInput);
+});
+tempoInput.addEventListener("change", () => {
+  if (!validTempo(tempoInput.value)) tempoInput.value = chosenTempo ?? phrase?.bpm ?? 30;
+  refreshSound(tempoInput);
+});
+for (const input of [voicingInput, textureInput, bassOctave, topOctave, roomInput, phaseInput]) {
+  input.addEventListener("input", () => {
+    if (input === phaseInput) textureInput.value = "arps";
+    if (input === roomInput) playback?.setRoom();
+    refreshSound(input);
+  });
+}
+
+const dial = document.querySelector(".phase-dial");
+dial.addEventListener("pointerdown", event => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  const {clientX, clientY, pointerId} = event;
+  const initial = Number(phaseInput.value);
+  phaseInput.focus({preventScroll:true});
+  dial.setPointerCapture(pointerId);
+  function move(e) {
+    if (e.pointerId !== pointerId) return;
+    phaseInput.value = initial + (e.clientX-clientX + clientY-e.clientY)/90;
+    phaseInput.dispatchEvent(new Event("input"));
+  }
+  function done(e) {
+    if (e.pointerId !== pointerId) return;
+    dial.removeEventListener("pointermove", move);
+    dial.removeEventListener("lostpointercapture", done);
+  }
+  dial.addEventListener("pointermove", move);
+  dial.addEventListener("lostpointercapture", done);
+});
+
+function reverbImpulse() {
+  if (impulse) return impulse;
+  const length = Math.round(audio.sampleRate * 2.6);
+  impulse = audio.createBuffer(2, length, audio.sampleRate);
+  for (let channel=0; channel<2; channel++) {
+    const samples = impulse.getChannelData(channel);
+    for (let i=0; i<length; i++) samples[i] = (Math.random()*2-1) * (1-i/length)**3;
+  }
+  return impulse;
+}
+function heldChord(notes, time, destination) {
+  const gain = audio.createGain(), filter = audio.createBiquadFilter();
+  filter.frequency.setValueAtTime(700, time);
+  filter.frequency.linearRampToValueAtTime(1350, time + 1.2);
+  filter.connect(gain).connect(destination);
+  gain.gain.setValueAtTime(0, time);
+  gain.gain.linearRampToValueAtTime(.37 / notes.length, time + .55);
+  const oscillators = notes.map(n => {
+    const osc = audio.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.value = 440 * 2 ** ((n - 69)/12);
+    osc.connect(filter); osc.start(time);
+    return osc;
+  });
+  let remaining = notes.length;
+  return end => {
+    gain.gain.cancelScheduledValues(end);
+    const level = Math.min(1, Math.max(0, (end-time)/.55)) * .37 / notes.length;
+    gain.gain.linearRampToValueAtTime(level, end);
+    gain.gain.setTargetAtTime(.00001, end, .24);
+    for (const osc of oscillators) {
+      osc.onended = () => { osc.disconnect(); if (--remaining === 0) { filter.disconnect(); gain.disconnect(); } };
+      osc.stop(end + 1.4);
+    }
+  };
+}
+function pluck(note, time, length, destination) {
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  osc.type = "triangle";
+  osc.frequency.value = 440 * 2 ** ((note - 69)/12);
+  gain.gain.setValueAtTime(.0001, time);
+  gain.gain.exponentialRampToValueAtTime(.16, time + .012);
+  gain.gain.exponentialRampToValueAtTime(.028, time + Math.min(.16, length * .65));
+  gain.gain.exponentialRampToValueAtTime(.0001, time + length + .16);
+  osc.connect(gain).connect(destination);
+  osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+  osc.start(time); osc.stop(time + length + .18);
+}
+
+// Schedule a half-open interval of musical time. Fractional beats carry through
+// tempo edits, bar lines and loop boundaries on both arpeggiator clocks.
+function pulses(from, to, perBeat, visit) {
+  for (let i = Math.ceil(from * perBeat - 1e-8); i < to * perBeat - 1e-8; i++) visit(i);
+}
+function scheduleArp(startBeat, duration, time, beatsPerSecond, destination) {
+  pulses(startBeat, startBeat + duration, 2, step => {
+    const bar = arpeggios[Math.floor(step / 8) % arpeggios.length];
+    const onset = time + (step / 2 - startBeat) / beatsPerSecond;
+    pluck(bar[step % 8], onset, .5 / beatsPerSecond, destination);
+  });
+}
+function startTransport(output) {
+  const music = audio.createGain(), wet = audio.createGain(), reverb = audio.createConvolver();
+  reverb.buffer = reverbImpulse();
+  music.connect(output);
+  music.connect(reverb).connect(wet).connect(output);
+  const pans = [-.4,.4].map(pan => {
+    const node = audio.createStereoPanner();
+    node.pan.value = pan; node.connect(music); return node;
+  });
+  function setRoom() { wet.gain.setTargetAtTime(Number(roomInput.value)/100, audio.currentTime, .035); }
+  wet.gain.value = Number(roomInput.value)/100;
+  const origin = audio.currentTime + .045;
+  let head = origin, beat = phrase.form ? -4 : 0, other = beat;
+  let pending = [], release, lastPad = null, wasArps = false, active = -1, previousPulse;
+  let bps = currentBpm()/60;
+  function silencePad(at) { if (release) release(at); release = null; lastPad = null; }
+  function tick() {
+    const now = audio.currentTime;
+    if (validTempo(tempoInput.value)) bps = Number(tempoInput.value)/60;
+    const ratio = 1 + Number(phaseInput.value)/100;
+    const arps = textureInput.value === "arps";
+    if (head < now) {
+      const gap = (now - head) * bps;
+      const countIn = Math.min(gap, Math.max(0, -beat));
+      other += countIn + (gap-countIn) * ratio;
+      beat += gap; head = now;
+    }
+    const end = now + .1;
+    const nextBeat = beat + (end-head) * bps;
+    const timeOf = at => head + (at-beat)/bps;
+    pending = pending.filter(s => s.end > now);
+    if (end > head) {
+      pending.push({start:head, end, beat, bps});
+      pulses(beat,nextBeat,1,i => {
+        if (i < 0 || clickTrack.checked) soundClick(timeOf(i), i % 4 === 0, output);
+      });
+      const first = Math.max(0,beat);
+      if (!wasArps || ratio === 1) other = beat;
+      if (arps || first >= nextBeat) silencePad(head);
+      if (first < nextBeat) {
+        if (arps) {
+          const otherStart = other + first-beat;
+          const span = nextBeat - first, time = timeOf(first);
+          scheduleArp(first, span, time, bps, pans[0]);
+          scheduleArp(otherStart, span * ratio, time, bps * ratio, pans[1]);
+        } else {
+          function padAt(at) {
+            const notes = voices[Math.floor((at+1e-8)/4) % voices.length];
+            if (lastPad === notes) return;
+            const time = timeOf(at);
+            silencePad(time); release = heldChord(notes,time,music); lastPad = notes;
+          }
+          padAt(first);
+          pulses(first/4,nextBeat/4,1,i => padAt(i*4));
+        }
+      }
+      const intro = Math.min(nextBeat-beat,Math.max(0,-beat));
+      other += intro + (nextBeat-beat-intro)*ratio;
+      head = end; beat = nextBeat; wasArps = arps;
+    }
+    const segment = pending[0];
+    if (!segment) return;
+    const pulse = Math.floor(segment.beat + Math.max(0,now-segment.start)*segment.bps + 1e-8);
+    if (pulse === previousPulse) return;
+    previousPulse = pulse;
+    if (pulse < 0) { position.textContent = `Count-in ${pulse+5} / 4`; return; }
+    const bar = Math.floor(pulse/4) % voices.length;
+    const bars = phrase.form ? practiceBars : score.children;
+    if (active !== bar) {
+      bars[active]?.classList.remove("active"); bars[bar].classList.add("active"); active = bar;
+      if (phrase.form) showCue(bar);
+    }
+    const label = phrase.form ? phrase.form[Math.floor(bar/phrase.section_bars)] + " · " : "";
+    const total = phrase.section_bars || voices.length;
+    position.textContent = `${label}bar ${bar%total+1}/${total} · beat ${pulse%4+1}/4`;
+  }
+  tick();
+  const timer = setInterval(tick, 30);
+  return {setRoom, stop() {
+    clearInterval(timer); silencePad(Math.max(head,audio.currentTime));
+    output.gain.setTargetAtTime(.00001,audio.currentTime,.018);
+    setTimeout(() => {output.disconnect(); music.disconnect(); wet.disconnect(); reverb.disconnect(); pans.forEach(p=>p.disconnect());},130);
+  }};
+}

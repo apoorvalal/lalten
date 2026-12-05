@@ -6,9 +6,10 @@
   <meta property="og:title" content="RoboEno">
   <meta property="og:image" content="https://lalten.org/generativemusic/ui/roboeno.webp">
   <meta property="og:image:alt" content="A bald profile drawn in map contours on cream paper.">
-  <link rel="stylesheet" href="./ui/style.css?v=10320f81">
-  <script defer src="./ui/practice.js"></script>
-  <script defer src="./ui/music.js"></script>
+  <link rel="stylesheet" href="./ui/style.css?v=832542c1">
+  <script defer src="./ui/sound.js?v=9a7a5699"></script>
+  <script defer src="./ui/practice.js?v=0f40f1f6"></script>
+  <script defer src="./ui/music.js?v=50b244a0"></script>
   <script defer src="./ui/study.js"></script>
   <script defer src="./ui/tabs.js?v=522aa927"></script>
 </head>
@@ -29,7 +30,7 @@
     </header>
     <div class="cover">
       <h1>RoboEno</h1>
-      <p class="intro">Improvise over a changing ambient score. Take a motif through two A sections, answer it on the bridge, and bring it home.</p>
+      <p class="intro">Improvise over a changing ambient score. Carry a motif through a repeating form, or let two arpeggios drift apart.</p>
       <img src="./ui/roboeno.webp" width="960" height="640" fetchpriority="high" alt="A bald profile emerges from blue contour lines, sage landforms, and a single circuit trace.">
     </div>
     <div id="studio" role="tabpanel" aria-labelledby="studio-tab" tabindex="0">
@@ -37,9 +38,23 @@
       <div class="player-head"><h2 id="score-title">Chord progression</h2><span id="position"></span></div>
       <div class="practice-actions">
         <button type="button" id="play" disabled aria-pressed="false">▶ Play loop</button>
-        <button type="button" id="random-track">Random AABA</button>
+        <button type="button" id="random-track">Random track</button>
+        <label>Form <select id="track-form">
+          <option value="random">Surprise me</option>
+          <option value="AABA">AABA · Song form</option><option value="AB">AB · Binary</option><option value="ABA">ABA · Ternary</option><option value="ABAB">ABAB · Alternating</option><option value="AABB">AABB · Repeated binary</option>
+          <option value="ABAC">ABAC · Two endings</option><option value="ABACA">ABACA · Five-part rondo</option><option value="ABACABA">ABACABA · Seven-part rondo</option><option value="ABCBA">ABCBA · Arch</option><option value="ABCD">ABCD · Four sections</option>
+        </select></label>
         <label>Key <select name="key" form="settings" id="track-key"></select></label>
         <label><input type="checkbox" id="lock-key"> Keep selected key</label>
+      </div>
+      <div class="sound-controls" aria-label="Playback controls">
+        <label>Tempo (BPM)<input id="tempo" type="number" min="20" max="180" step="1" value="60"></label>
+        <label>Texture<select id="texture"><option value="pad">Sustained pad</option><option value="arps">Twin arps</option></select></label>
+        <label>Voicing<select id="voicing"><option value="original">Voice-led</option><option value="close">Close position</option><option value="open">Open position</option></select></label>
+        <div class="doublings"><label><input type="checkbox" id="bass-octave"> Bass octave</label><label><input type="checkbox" id="top-octave"> Upper octave</label></div>
+        <label class="slide-control">Reverb <output id="room-value" for="reverb">20%</output><input type="range" id="reverb" min="0" max="100" step="1" value="20"></label>
+        <label class="slide-control phase-control"><span class="phase-dial" aria-hidden="true"></span><span>Reich knob</span> <output id="phase-value" for="reich">+0.00%</output><input type="range" id="reich" min="0" max="2" step="0.05" value="0" aria-describedby="phase-help"></label>
+        <p id="phase-help">The Reich knob turns on twin eighth-note arpeggios. At zero they play in unison. Turn up the drift to let the right voice pull ahead.</p>
       </div>
       <p id="practice-summary" hidden></p>
       <div id="practice-cues" hidden>
@@ -52,8 +67,7 @@
       <div class="transport">
         <a id="strudel" target="_blank" rel="noopener" hidden>Open in Strudel ↗</a>
       </div>
-      <div id="practice-tools" hidden>
-        <label>Tempo (BPM) <input id="tempo" type="number" min="40" max="180" step="1" value="72" title="Stop the loop to change tempo"></label>
+      <div id="practice-tools">
         <label><input type="checkbox" id="click-track"> Metronome</label>
         <a id="replay-track">Link to this track</a>
       </div>
@@ -98,7 +112,7 @@
     </div>
     <article id="how-it-runs" role="tabpanel" aria-labelledby="how-tab" tabindex="0">
       <h2>Running ChordCraft without a GPU</h2>
-      <p class="deploy-intro">When you press <strong>Random AABA</strong>, a small Hetzner server writes a score. Your browser takes over at the count-in and plays that score for as many choruses as you like. The server runs the model entirely on CPU.</p>
+      <p class="deploy-intro">When you press <strong>Random track</strong>, a small Hetzner server writes a score. Your browser takes over at the count-in and plays that score for as many choruses as you like. The server runs the model entirely on CPU.</p>
       <dl class="release-sizes">
         <div><dt>Quantized model</dt><dd>15.1 MB</dd></div>
         <div><dt>Packaged app</dt><dd>59 MB</dd></div>

@@ -14,9 +14,11 @@ The service also reads `HOST` and `PORT`. It defaults to `127.0.0.1:8000`. Gener
 
 ## Play a backing track
 
-Open [RoboEno](https://lalten.org/generativemusic/) and press **Count in & play**. Four clicks lead into one chord per bar in 4/4. Follow the current chord, its notes, and the upcoming change while you play. The A phrase appears three times with the same voicings. B starts on a different root. The chart suggests a short line connecting the last chord of A2 to the bridge.
+Open [RoboEno](https://lalten.org/generativemusic/) and press **Count in & play**. Four clicks lead into one chord per bar in 4/4. Follow the current chord, its notes, and the upcoming change while you play. Repeating letters recall the same phrase. Each new section starts on a different root. The chart suggests a line into the first B section.
 
-**Random AABA** draws a tonic, major or minor, two moods, genre, sampling temperature and top-p, tempo, and four or eight bars per section. Choose a key and leave **Keep selected key** checked to practice several forms in that key. Stop playback to change the tempo. **Link to this track** recalls the seed, key, and tempo. The arrangement panel contains the sampling settings and the Strudel score.
+**Random track** draws a tonic, mode, moods, genre, sampling parameters, tempo, and four or eight bars per section. Choose a form or leave **Surprise me** selected to draw from AABA, AB, ABA, ABAB, AABB, ABAC, ABACA, ABACABA, ABCBA and ABCD. Changing the form rearranges the current seed. The practice API accepts the same form codes or `form=random` and defaults to AABA for existing links.
+
+Tempo, reverb, voicing and octave doublings work live on both backing tracks and generated phrases. An edited tempo carries over to the next draw. **Twin arps** plays two stereo eighth-note lines. The **Reich knob** runs the right line up to 2% faster, drifting across bar lines and loop boundaries. Set drift to zero for unison or select **Sustained pad** for held chords. **Link to this track** recalls the score and sound settings. **Open in Strudel** exports the current arrangement.
 
 ```sh
 curl 'http://127.0.0.1:8000/practice?seed=37&key=C'
@@ -30,7 +32,7 @@ Open [the music player](http://127.0.0.1:8000/) or [the API controls](http://127
 curl 'http://127.0.0.1:8000/generate?key=D&mode=minor&mood=dreamy&length=4&seed=42'
 ```
 
-Both `/generate` and `/play` take the same controls. Choose 2–16 chords, a tonic, a mode, a mood, and an optional genre from the model's vocabulary. Omitting the seed samples a fresh phrase. The JSON response includes the chosen seed. `/health` becomes available after the model loads.
+All three music endpoints accept an optional `bpm` from 20 to 180. Both `/generate` and `/play` take the same phrase controls. Choose 2–16 chords, a tonic, a mode, a mood, and an optional genre from the model's vocabulary. Omitting the seed samples a fresh phrase. The JSON response includes the chosen seed. `/health` becomes available after the model loads.
 
 The [parallel-mode guide](https://lalten.org/generativemusic/#harmony) has playable scales and four-chord studies for all seven modes on C. The [comparison grid](https://lalten.org/generativemusic/#compare) generates four-chord phrases in C with a shared seed across major and minor inputs and up to ten mood settings. Each scale fit uses the pitches in the returned MIDI voicings.
 
