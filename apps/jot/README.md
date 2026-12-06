@@ -30,6 +30,7 @@ Open `http://localhost:3210`. Set the owner password on first visit.
 - Agent setup modal with copy-paste instructions
 - Dark and light theme
 - Mobile support
+- Private, note-scoped PNG/JPEG/WebP figure uploads
 - `.md` files on disk (derived from collaborative state)
 
 ## Server
@@ -81,6 +82,7 @@ jot myserver reopen <note-id> <thread-id>
 jot myserver edit-comment <note-id> <message-id> "new body"
 jot myserver delete-comment <note-id> <message-id>
 jot myserver delete-thread <note-id> <thread-id>
+jot myserver upload <note-id> ./plot.png --alt="Outcome by year" --caption="Figure 1. Estimates with 95% intervals."
 jot myserver update <note-id> title "New title"
 jot myserver delete <note-id>
 ```
@@ -106,12 +108,15 @@ Click the robot icon in the editor or on a shared note to get copy-paste CLI ins
 ```
 data/
   auth.json
+  assets/
+    <note-id>/
+      <opaque-id>.<png|jpg|webp>
   notes/
     <id>.md
     <id>.json
 ```
 
-The `.md` files are derived from the collaborative editing state stored in the `.json` sidecar. The JSON is the source of truth. The markdown files are written for convenience (grep, backup, external tooling).
+The `.md` files are derived from the collaborative editing state stored in the `.json` sidecar. The JSON is the source of truth. The markdown files are written for convenience (grep, backup, external tooling). Figure files live outside the public/static tree. Uploads are limited to 5 MiB, validated as PNG, JPEG, or WebP, and served only to the owner or through a currently allowed share.
 
 ## HTTP API
 
@@ -125,6 +130,8 @@ All owner endpoints require `Authorization: Bearer <api-key>`.
 | PUT    | `/api/notes/:id`                      | Update title, markdown, shareAccess |
 | DELETE | `/api/notes/:id`                      | Delete note                         |
 | POST   | `/api/notes/:id/edit`                 | Apply text edits                    |
+| POST   | `/api/notes/:id/assets`               | Upload a figure                     |
+| GET    | `/api/notes/:id/assets/:asset`        | Read a figure as owner              |
 | POST   | `/api/notes/:id/threads`              | Create comment thread               |
 | POST   | `/api/notes/:id/threads/:tid/replies` | Reply to thread                     |
 | PATCH  | `/api/notes/:id/threads/:tid`         | Resolve/reopen thread               |
@@ -145,6 +152,7 @@ Share endpoints (no auth, access controlled by `shareAccess`):
 | POST   | `/api/share/:sid/threads`              | Create comment                 |
 | POST   | `/api/share/:sid/threads/:tid/replies` | Reply                          |
 | POST   | `/api/share/:sid/render`               | Render markdown to HTML        |
+| GET    | `/api/share/:sid/notes/:id/assets/:asset` | Read a figure (view+)        |
 
 ## License
 

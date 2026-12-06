@@ -715,7 +715,7 @@
         const endpoint = isPublic ? `/api/share/${shareId}/render` : "/api/render";
         const payload = await api(endpoint, {
           method: "POST",
-          body: { markdown: state.note?.markdown || "" },
+          body: { markdown: state.note?.markdown || "", ...(isPublic ? {} : { noteId }) },
         });
         if (refsArg.previewContent) {
           refsArg.previewContent.innerHTML = payload.html;
@@ -910,7 +910,7 @@
   }
 
   function openAgentModal(refs) {
-    const baseUrl = `${location.protocol}//${location.host}`;
+    const baseUrl = `${location.protocol}//${location.host}${basePath}`;
     const currentNoteId = state.note?.id || "<note-id>";
     const isOwnerView = state.viewer?.isOwner;
 

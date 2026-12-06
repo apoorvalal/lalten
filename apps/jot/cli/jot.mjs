@@ -58,6 +58,40 @@ async function request(instance, method, endpoint, body) {
   return payload;
 }
 
+async function uploadAsset(instance, noteId, filePath, alt, caption) {
+  let bytes;
+  try {
+    bytes = fs.readFileSync(filePath);
+  } catch (error) {
+    console.error(`Could not read image: ${error.message}`);
+    process.exit(1);
+  }
+
+  const params = new URLSearchParams({ alt });
+  if (caption) params.set("caption", caption);
+  const url = `${instance.baseUrl.replace(/\/$/, "")}/api/notes/${encodeURIComponent(noteId)}/assets?${params}`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${instance.token}`,
+      "Content-Type": "application/octet-stream",
+    },
+    body: bytes,
+  });
+
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = {};
+  }
+  if (!response.ok) {
+    console.error(`Error ${response.status}: ${payload.error || "Upload failed"}`);
+    process.exit(1);
+  }
+  return payload;
+}
+
 function isShareInstance(instance) {
   return Boolean(instance.shareId && !instance.token);
 }
@@ -156,7 +190,7 @@ const subCommand = args[1];
 
 if (!subCommand) {
   console.error(`Usage: jot <instance> <command> [args...]`);
-  console.error(`Commands: list, search, read, create, edit, delete, update`);
+  console.error(`Commands: list, search, read, create, edit, upload, share, delete, update`);
   process.exit(1);
 }
 
@@ -433,6 +467,24 @@ switch (subCommand) {
     break;
   }
 
+  case "upload": {
+    const noteId = args[2];
+    const filePath = args[3];
+    if (!noteId || !filePath) {
+      console.error("Usage: jot <instance> upload <id> <image> [--alt=text] [--caption=text]");
+      process.exit(1);
+    }
+    const altArg = args.find((arg) => arg.startsWith("--alt="));
+    const captionArg = args.find((arg) => arg.startsWith("--caption="));
+    const defaultAlt = path.basename(filePath, path.extname(filePath)).replace(/[-_]+/g, " ").trim() || "Figure";
+    const alt = altArg ? altArg.slice("--alt=".length) : defaultAlt;
+    const caption = captionArg ? captionArg.slice("--caption=".length) : "";
+    const payload = await uploadAsset(instance, noteId, filePath, alt, caption);
+    console.error(`Uploaded ${payload.asset.contentType}, ${payload.asset.width}x${payload.asset.height}, ${payload.asset.bytes} bytes.`);
+    console.log(payload.markdown);
+    break;
+  }
+
   case "update": {
     const noteId = args[2];
     const field = args[3];
@@ -499,6 +551,7 @@ Owner commands:
   jot <instance> search <query>           Search notes
   jot <instance> read <id>                Read a note with comments
   jot <instance> create [title]           Create a new note
+  jot <instance> upload <id> <image>      Upload an image; print embeddable Markdown
   jot <instance> comment <id> <quote> <b> Comment on quoted text
   jot <instance> reply <id> <tid> <mid> b  Reply to a specific message
   jot <instance> resolve <id> <tid>        Resolve a thread

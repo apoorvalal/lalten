@@ -58,6 +58,18 @@ type CommentThread = {
 };
 
 type ShareAccess = "none" | "view" | "comment" | "edit";
+type ImageExtension = "png" | "jpg" | "webp";
+type ValidatedImage = {
+  extension: ImageExtension;
+  contentType: "image/png" | "image/jpeg" | "image/webp";
+  width: number;
+  height: number;
+};
+
+type MarkdownRenderContext = {
+  noteId: string;
+  shareId?: string;
+};
 
 type NoteMetaFile = {
   id: string;
@@ -129,9 +141,19 @@ function cliArg(name: string) {
 const port = Number(cliArg("port") || process.env.PORT || 3210);
 const dataDir = cliArg("data") || process.env.DATA_DIR || path.join(process.cwd(), "data");
 const notesDir = path.join(dataDir, "notes");
+const assetsDir = path.join(dataDir, "assets");
 const authFilePath = path.join(dataDir, "auth.json");
 const publicDir = path.join(path.resolve(__dirname, ".."), "public");
 const katexDistDir = path.join(path.resolve(__dirname, ".."), "node_modules", "katex", "dist");
+const basePath = (() => {
+  const raw = (process.env.BASE_PATH || "").trim();
+  if (!raw || raw === "/") return "";
+  return raw.startsWith("/") ? raw.replace(/\/$/, "") : `/${raw.replace(/\/$/, "")}`;
+})();
+const withBase = (routePath: string) => `${basePath}${routePath}`;
+const MAX_ASSET_BYTES = 5 * 1024 * 1024;
+const MAX_ASSET_DIMENSION = 20_000;
+const MAX_ASSET_PIXELS = 100_000_000;
 const ownerSessionCookieName = "md_owner_session";
 const ownerLocalStorageTokenKey = "md_owner_token";
 const commenterIdCookieName = "md_commenter_id";
@@ -161,12 +183,6 @@ ensureDirectories();
 loadNotesIntoMemory();
 
 const app = express();
-const basePath = (() => {
-  const raw = (process.env.BASE_PATH || "").trim();
-  if (!raw || raw === "/") return "";
-  return raw.startsWith("/") ? raw.replace(/\/$/, "") : `/${raw.replace(/\/$/, "")}`;
-})();
-const withBase = (path: string) => `${basePath}${path}`;
 app.set("trust proxy", true);
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
@@ -193,7 +209,7 @@ app.get("/", requireOwnerPage, (_req, res) => {
 app.get("/notes/:id", requireOwnerPage, (req, res) => {
   const note = notes.get(String(req.params.id));
   if (!note) {
-    res.status(404).send(renderSimplePage("Not found", `<p>Note not found.</p><p><a href="/">Back</a></p>`));
+    res.status(404).send(renderSimplePage("Not found", `<p>Note not found.</p><p><a href="${withBase("/")}">Back</a></p>`));
     return;
   }
 
@@ -576,6 +592,7 @@ app.delete("/api/notes/:id", requireOwnerApi, (req, res) => {
   notes.delete(id);
   try { fs.unlinkSync(noteMarkdownPath(id)); } catch {}
   try { fs.unlinkSync(noteMetaPath(id)); } catch {}
+  try { fs.rmSync(noteAssetsDir(id), { recursive: true, force: true }); } catch {}
   res.json({ ok: true });
 });
 
@@ -588,6 +605,56 @@ app.get("/api/notes", requireOwnerApi, (req, res) => {
 app.post("/api/notes", requireOwnerApi, (_req, res) => {
   const note = createNote();
   res.json({ ok: true, note: summarizeNote(note, "") });
+});
+
+app.post(
+  "/api/notes/:id/assets",
+  requireOwnerApi,
+  express.raw({ type: "application/octet-stream", limit: MAX_ASSET_BYTES }),
+  (req, res) => {
+    const note = notes.get(String(req.params.id));
+    if (!note) {
+      res.status(404).json({ ok: false, error: "Note not found." });
+      return;
+    }
+
+    const image = validateImage(req.body);
+    if (!image) {
+      res.status(415).json({ ok: false, error: "Only valid PNG, JPEG, and WebP images are accepted." });
+      return;
+    }
+
+    const alt = normalizeAssetText(String(req.query.alt || ""), 300) || "Figure";
+    const caption = normalizeAssetText(String(req.query.caption || ""), 1000);
+    const assetId = crypto.randomBytes(18).toString("hex");
+    const directory = noteAssetsDir(note.id);
+    fs.mkdirSync(directory, { recursive: true });
+    fs.writeFileSync(assetFilePath(note.id, assetId, image.extension), req.body, { flag: "wx" });
+
+    const assetUrl = withBase(`/api/notes/${note.id}/assets/${assetId}`);
+    res.status(201).json({
+      ok: true,
+      asset: {
+        id: assetId,
+        noteId: note.id,
+        contentType: image.contentType,
+        bytes: req.body.length,
+        width: image.width,
+        height: image.height,
+        url: assetUrl,
+      },
+      markdown: buildFigureMarkdown(assetUrl, alt, caption),
+    });
+  },
+);
+
+app.get("/api/notes/:id/assets/:assetId", requireOwnerApi, (req, res) => {
+  const note = notes.get(String(req.params.id));
+  if (!note) {
+    res.status(404).json({ ok: false, error: "Asset not found." });
+    return;
+  }
+  sendNoteAsset(res, note.id, String(req.params.assetId));
 });
 
 app.get("/api/notes/:id", requireOwnerApi, (req, res) => {
@@ -699,7 +766,13 @@ app.get("/api/share/:shareId/collab", (req, res) => {
 
 app.post("/api/render", requireOwnerApi, (req, res) => {
   const markdown = String(req.body.markdown || "");
-  res.json({ ok: true, html: renderMarkdown(markdown) });
+  const noteId = String(req.body.noteId || "");
+  const note = noteId ? notes.get(noteId) : null;
+  if (noteId && !note) {
+    res.status(404).json({ ok: false, error: "Note not found." });
+    return;
+  }
+  res.json({ ok: true, html: renderMarkdown(markdown, note ? { noteId: note.id } : undefined) });
 });
 
 app.post("/api/share/:shareId/edit", (req, res) => {
@@ -803,7 +876,17 @@ app.post("/api/share/:shareId/render", (req, res) => {
   const note = requireShareAccess(req, res, "view");
   if (!note) return;
   const markdown = String(req.body.markdown || "");
-  res.json({ ok: true, html: renderMarkdown(markdown) });
+  res.json({ ok: true, html: renderMarkdown(markdown, { noteId: note.id, shareId: note.shareId }) });
+});
+
+app.get("/api/share/:shareId/notes/:id/assets/:assetId", (req, res) => {
+  const note = requireShareAccess(req, res, "view");
+  if (!note) return;
+  if (note.id !== String(req.params.id)) {
+    res.status(404).json({ ok: false, error: "Asset not found." });
+    return;
+  }
+  sendNoteAsset(res, note.id, String(req.params.assetId));
 });
 
 app.get("/api/share/:shareId", (req, res) => {
@@ -1046,6 +1129,10 @@ app.use((_req, res) => {
 });
 
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (typeof error === "object" && error !== null && "status" in error && error.status === 413) {
+    res.status(413).json({ ok: false, error: `Image exceeds the ${MAX_ASSET_BYTES / (1024 * 1024)} MiB limit.` });
+    return;
+  }
   console.error(error);
   res.status(500).json({ ok: false, error: "Internal server error." });
 });
@@ -1379,6 +1466,7 @@ server.listen(port, () => {
 function ensureDirectories() {
   fs.mkdirSync(dataDir, { recursive: true });
   fs.mkdirSync(notesDir, { recursive: true });
+  fs.mkdirSync(assetsDir, { recursive: true });
 }
 
 function loadNotesIntoMemory() {
@@ -1437,6 +1525,14 @@ function noteMarkdownPath(id: string) {
 
 function noteMetaPath(id: string) {
   return path.join(notesDir, `${id}.json`);
+}
+
+function noteAssetsDir(id: string) {
+  return path.join(assetsDir, id);
+}
+
+function assetFilePath(noteId: string, assetId: string, extension: ImageExtension) {
+  return path.join(noteAssetsDir(noteId), `${assetId}.${extension}`);
 }
 
 function readJson<T>(filePath: string, fallback: T) {
@@ -1607,12 +1703,13 @@ function serializeThreads(note: NoteRecord, req: Request) {
 }
 
 function serializeNoteForClient(note: NoteRecord, req: Request) {
+  const shareId = req.params.shareId ? note.shareId : undefined;
   return {
     note: {
       id: note.id,
       title: note.title,
       markdown: note.markdown,
-      renderedHtml: renderMarkdown(note.markdown),
+      renderedHtml: renderMarkdown(note.markdown, { noteId: note.id, shareId }),
       shareId: note.shareId,
       shareAccess: note.shareAccess,
       shareUrl: makeShareUrl(req, note.shareId),
@@ -1682,6 +1779,145 @@ function normalizeCommenterName(input: string) {
   return input.trim().slice(0, 80);
 }
 
+function normalizeAssetText(input: string, maxLength: number) {
+  return input.replace(/\s+/g, " ").trim().slice(0, maxLength);
+}
+
+function buildFigureMarkdown(assetUrl: string, alt: string, caption: string) {
+  const captionLine = caption ? `\n  <figcaption>${escapeHtml(caption)}</figcaption>` : "";
+  return `<figure class="jot-figure">\n  <img src="${escapeHtml(assetUrl)}" alt="${escapeHtml(alt)}">${captionLine}\n</figure>`;
+}
+
+function validateImage(input: unknown): ValidatedImage | null {
+  if (!Buffer.isBuffer(input) || input.length === 0 || input.length > MAX_ASSET_BYTES) {
+    return null;
+  }
+
+  const png = validatePng(input);
+  if (png) return png;
+  const jpeg = validateJpeg(input);
+  if (jpeg) return jpeg;
+  const webp = validateWebp(input);
+  if (webp) return webp;
+  return null;
+}
+
+function validImageDimensions(width: number, height: number) {
+  return Number.isInteger(width)
+    && Number.isInteger(height)
+    && width > 0
+    && height > 0
+    && width <= MAX_ASSET_DIMENSION
+    && height <= MAX_ASSET_DIMENSION
+    && width * height <= MAX_ASSET_PIXELS;
+}
+
+function validatePng(input: Buffer): ValidatedImage | null {
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (input.length < 33 || !input.subarray(0, 8).equals(signature)) return null;
+  if (input.readUInt32BE(8) !== 13 || input.toString("ascii", 12, 16) !== "IHDR") return null;
+  if (input.toString("ascii", input.length - 8, input.length - 4) !== "IEND") return null;
+  const width = input.readUInt32BE(16);
+  const height = input.readUInt32BE(20);
+  return validImageDimensions(width, height) ? { extension: "png", contentType: "image/png", width, height } : null;
+}
+
+function validateJpeg(input: Buffer): ValidatedImage | null {
+  if (input.length < 12 || input[0] !== 0xff || input[1] !== 0xd8 || input.at(-2) !== 0xff || input.at(-1) !== 0xd9) {
+    return null;
+  }
+
+  const startOfFrameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+  let offset = 2;
+  while (offset + 3 < input.length) {
+    if (input[offset] !== 0xff) {
+      offset++;
+      continue;
+    }
+    while (offset < input.length && input[offset] === 0xff) offset++;
+    const marker = input[offset++];
+    if (marker === 0xd9 || marker === 0xda) break;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (offset + 2 > input.length) return null;
+    const length = input.readUInt16BE(offset);
+    if (length < 2 || offset + length > input.length) return null;
+    if (startOfFrameMarkers.has(marker)) {
+      if (length < 7) return null;
+      const height = input.readUInt16BE(offset + 3);
+      const width = input.readUInt16BE(offset + 5);
+      return validImageDimensions(width, height) ? { extension: "jpg", contentType: "image/jpeg", width, height } : null;
+    }
+    offset += length;
+  }
+  return null;
+}
+
+function validateWebp(input: Buffer): ValidatedImage | null {
+  if (input.length < 30 || input.toString("ascii", 0, 4) !== "RIFF" || input.toString("ascii", 8, 12) !== "WEBP") {
+    return null;
+  }
+  if (input.readUInt32LE(4) + 8 !== input.length) return null;
+
+  const kind = input.toString("ascii", 12, 16);
+  let width = 0;
+  let height = 0;
+  if (kind === "VP8X" && input.length >= 30) {
+    width = input.readUIntLE(24, 3) + 1;
+    height = input.readUIntLE(27, 3) + 1;
+  } else if (kind === "VP8L" && input.length >= 25 && input[20] === 0x2f) {
+    width = 1 + (input[21] | ((input[22] & 0x3f) << 8));
+    height = 1 + ((input[22] >> 6) | (input[23] << 2) | ((input[24] & 0x0f) << 10));
+  } else if (kind === "VP8 " && input.length >= 30 && input[23] === 0x9d && input[24] === 0x01 && input[25] === 0x2a) {
+    width = input.readUInt16LE(26) & 0x3fff;
+    height = input.readUInt16LE(28) & 0x3fff;
+  }
+
+  return validImageDimensions(width, height) ? { extension: "webp", contentType: "image/webp", width, height } : null;
+}
+
+function findAssetFile(noteId: string, assetId: string) {
+  if (!/^[a-f0-9]{36}$/.test(assetId)) return null;
+  for (const extension of ["png", "jpg", "webp"] as const) {
+    const filePath = assetFilePath(noteId, assetId, extension);
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+      const contentType = extension === "png" ? "image/png" : extension === "jpg" ? "image/jpeg" : "image/webp";
+      return { filePath, contentType };
+    }
+  }
+  return null;
+}
+
+function sendNoteAsset(res: Response, noteId: string, assetId: string) {
+  const asset = findAssetFile(noteId, assetId);
+  if (!asset) {
+    res.status(404).json({ ok: false, error: "Asset not found." });
+    return;
+  }
+
+  res.set({
+    "Cache-Control": "private, no-store, max-age=0",
+    Pragma: "no-cache",
+    "X-Content-Type-Options": "nosniff",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Content-Disposition": "inline",
+  });
+  res.vary("Cookie");
+  res.vary("Authorization");
+  res.type(asset.contentType).sendFile(asset.filePath);
+}
+
+function rewriteAssetUrl(src: string, context?: MarkdownRenderContext) {
+  const route = basePath && src.startsWith(`${basePath}/`) ? src.slice(basePath.length) : src;
+  const match = route.match(/^\/api\/notes\/([a-z0-9]+)\/assets\/([a-f0-9]{36})$/);
+  if (!match || !context) return src;
+  const [, noteId, assetId] = match;
+  if (noteId !== context.noteId) return "";
+  if (context.shareId) {
+    return withBase(`/api/share/${context.shareId}/notes/${noteId}/assets/${assetId}`);
+  }
+  return withBase(`/api/notes/${noteId}/assets/${assetId}`);
+}
+
 function sanitizeAnchor(input: unknown) {
   if (!input || typeof input !== "object") {
     return null;
@@ -1701,11 +1937,13 @@ function sanitizeAnchor(input: unknown) {
   return { quote, prefix, suffix, start, end } satisfies CommentAnchor;
 }
 
-function renderMarkdown(markdown: string) {
+function renderMarkdown(markdown: string, context?: MarkdownRenderContext) {
   const rawHtml = marked.parse(markdown) as string;
   return sanitizeHtml(rawHtml, {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat([
       "img",
+      "figure",
+      "figcaption",
       "h1",
       "h2",
       "h3",
@@ -1725,17 +1963,28 @@ function renderMarkdown(markdown: string) {
     ]),
     allowedAttributes: {
       a: ["href", "name", "target", "rel"],
-      img: ["src", "alt", "title"],
+      img: ["src", "alt", "title", "loading", "decoding"],
+      figure: ["class"],
       code: ["class"],
       span: ["class"],
     },
     allowedClasses: {
       code: ["hljs", /^language-/],
       span: [/^hljs.*/],
+      figure: ["jot-figure"],
     },
     allowedSchemes: ["http", "https", "mailto"],
     transformTags: {
       a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer", target: "_blank" }),
+      img: (tagName, attribs) => ({
+        tagName,
+        attribs: {
+          ...attribs,
+          src: rewriteAssetUrl(attribs.src || "", context),
+          loading: "lazy",
+          decoding: "async",
+        },
+      }),
     },
   });
 }
