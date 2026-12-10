@@ -1,0 +1,27 @@
+[Unit]
+Description=Lalten AI prose detector
+After=network.target
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/prose
+Environment=OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 TOKENIZERS_PARALLELISM=false PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/prose/.venv/bin/gunicorn --no-control-socket --workers 2 --worker-class sync --bind 127.0.0.1:8796 --timeout 300 --backlog 4 --limit-request-line 2048 --worker-tmp-dir /tmp app:application
+Restart=on-failure
+RestartSec=5
+MemoryHigh=1152M
+MemoryMax=1408M
+CPUQuota=190%
+Nice=7
+TasksMax=20
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+LimitCORE=0
+[Install]
+WantedBy=multi-user.target

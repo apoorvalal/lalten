@@ -1,0 +1,4 @@
+numpy==2.5.5
+scipy==1.18.1
+tokenizers==0.23.3
+gunicorn==27.0.1

@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+node_modules/
+index.html
+buckets.so
+weights/*
+!weights/heads.npz
+.assets/
