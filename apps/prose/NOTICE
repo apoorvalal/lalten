@@ -1,0 +1,23 @@
+THIRD-PARTY NOTICES AND ATTRIBUTION
+
+This repository's code and Bag-of-Words checkpoints (`v2_r2_bow.joblib`,
+`r1_bow.joblib`) are licensed under the MIT License (see LICENSE).
+
+The released neural checkpoints (`v2_r2_ft.safetensors` in v0.2.0 and
+`r1_ft_delta.safetensors` in v0.1.0) are fine-tuned derivatives of
+`answerdotai/ModernBERT-base`:
+
+  - Base model: ModernBERT-base (https://huggingface.co/answerdotai/ModernBERT-base)
+  - Authors: Answer.AI and LightOn
+  - License: Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+  - Modifications:
+      * v0.2.0 (`v2_r2_ft.safetensors`): All 22 transformer layers were
+        fine-tuned and a linear binary classification head was added on
+        pre-Nov-2022 human text and open-weights synthetic mirrors.
+      * v0.1.0 (`r1_ft_delta.safetensors`): The top four transformer blocks
+        (layers 18-21) and final normalization layer were fine-tuned with a
+        linear binary classification head.
+
+When redistributing these checkpoints or derivatives built on top of
+ModernBERT-base, please preserve this attribution notice in accordance with
+Section 4 of the Apache License, Version 2.0.

@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI prose detector · Lalten</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f8f4;color:#182d30;font:16px/1.5 system-ui,sans-serif}
+main,header,footer{width:min(1080px,92%);margin:auto}a{color:#0c6361;text-underline-offset:4px}
+header,footer,.bar,.actions{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+header{padding:22px 0;border-bottom:1px solid #cbd4ce;font-size:15px}
+header a:first-child{font: bold 25px Georgia,serif;letter-spacing:-.6px;color:#152d2e;text-decoration:none}
+header a:last-child{font-weight:550}h1{font:normal clamp(2.45rem,5vw,4.1rem)/1.07 Georgia,serif;letter-spacing:-.04em;margin:48px 0 14px}
+.lead{margin:0 0 32px;color:#475c5d;font-size:18px;max-width:69ch}
+.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:24px;align-items:stretch}
+article,aside{padding:25px;border-radius:14px;border:1px solid #d1d8d1;background:white;min-width:0;display:flex;flex-direction:column}
+aside{background:#e6efeb;border-color:#c9dcd5}label,.label{font-weight:650;font-size:17px}
+textarea{display:block;resize:vertical;min-height:210px;width:100%;padding:16px;font:17px/1.55 Georgia,serif;border:1px solid #bfcac6;border-radius:7px;background:#fdfdfb;margin:16px 0;color:#192d30;flex:1}
+textarea::placeholder{color:#677477}button{cursor:pointer;color:#0a635f;background:none;border:none;padding:0;font:600 15px system-ui}
+button:hover{text-decoration:underline}button:disabled{cursor:default;opacity:.55;text-decoration:none}
+button.primary{background:#095d58;color:white;padding:13px 23px;border-radius:7px;font-size:16px}
+button.primary:hover{background:#064c49;text-decoration:none}
+:focus-visible{outline:3px solid #c9802b;outline-offset:3px}
+small,.small,footer{font-size:14px;color:#48605e}#count{margin-right:auto;font-variant-numeric:tabular-nums}
+output{display:block;font:normal clamp(3.7rem,6vw,5.25rem)/1.06 Georgia,serif;letter-spacing:-.055em;margin:24px 0 18px;color:#064e4d}
+.track{height:9px;background:#c2d9d1;border-radius:8px;overflow:hidden}.track div{height:100%;background:#096761;width:0}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:#496561;margin-top:5px}
+#status{margin:16px 0 22px;min-height:3em}aside .small{border-top:1px solid #bdcec7;margin:auto 0 0;padding-top:16px}#status strong{display:block;font:normal 30px Georgia,serif;margin-bottom:6px}
+.privacy{margin:15px 0 38px}h2{font:normal 27px Georgia,serif;margin:0 0 10px}
+.notes{border-top:1px solid #cbd4ce;padding:27px 0 24px;display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.notes p{margin:0;color:#405557}footer{border-top:1px solid #cbd4ce;padding:20px 0 36px}
+@media(max-width:780px){.grid,.notes{grid-template-columns:1fr;gap:18px}article,aside{padding:18px}h1{margin-top:30px}.lead{margin-bottom:22px;font-size:16px}.actions{gap:12px}button.primary{padding:12px 16px}.notes p{font-size:15px}header{padding:16px 0}textarea{min-height:180px}footer{flex-wrap:wrap}}
+.pick{display:flex;align-items:center;gap:18px;margin:0 0 20px}
+select{color:#0a504d;background:#fff;border:1px solid #92aca2;border-radius:7px;padding:10px 32px 10px 12px;font:600 16px system-ui;max-width:100%;min-width:0}
+.lead{margin-bottom:22px}.notes{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:32px}
+.notes p+p,.notes .equation+p{margin-top:12px}
+.notes h2{font-size:26px}.notes h3{font-size:16px;margin:20px 0 6px}
+.equation{display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:1.24rem;color:#084e4b;margin:17px 0}
+math{font-family:math,"Cambria Math","STIX Two Math","DejaVu Serif",serif}
+math[display=block]{margin:0}
+.notes>div{min-width:0}.notes[hidden]{display:none}
+#gate{font-size:15px;margin:0 0 14px;color:#225451}
+#gate:empty{display:none}#status{margin-bottom:10px}
+#rule{padding-top:14px}.track{position:relative;overflow:visible}.track div{border-radius:8px}
+#tick{position:absolute;height:17px;width:2px;background:#193b38;top:-4px}
+@media(max-width:780px){.notes{grid-template-columns:1fr;gap:20px}.pick{gap:12px}select{width:100%;padding-right:8px}
+.equation{font-size:clamp(.96rem,4.6vw,1.16rem)}.privacy{margin-bottom:24px}.notes h2{font-size:24px}output{margin:10px 0 14px}#status{min-height:0}}
+.tabs{display:flex;gap:26px;border-bottom:1px solid #cbd4ce;margin:0 0 24px}
+.tabs button{padding:12px 0;border-bottom:3px solid transparent;color:#536966;font-size:16px}
+.tabs button[aria-selected=true]{border-bottom-color:#095d58;color:#095d58}
+.tabs button:hover{text-decoration:none;color:#102e30}
+#walk{max-width:850px;padding-bottom:36px}
+#walk h2{font-size:32px;margin:32px 0 10px;letter-spacing:-.02em}
+#walk p{margin:6px 0 12px;max-width:78ch}
+#walk ol{padding:0;list-style:none;counter-reset:stage;margin:22px 0 8px}
+#walk li{position:relative;padding:18px 0 16px 52px;border-top:1px solid #cbd4ce;counter-increment:stage}
+#walk li:before{content:counter(stage);position:absolute;left:0;top:17px;width:34px;height:34px;text-align:center;border-radius:50%;background:#dceae4;color:#095d58;font:600 16px/34px system-ui}
+#walk h3{font:normal 23px Georgia,serif;margin:0 0 10px}
+#walk code{font-size:.92em;color:#075957;overflow-wrap:anywhere}
+#walk .reading{font-variant-numeric:tabular-nums;background:#e6efeb;color:#124a46;padding:10px 14px;border-left:3px solid #38837a;border-radius:0 6px 6px 0}
+#walk .reading:empty{display:none}
+#walk .return{margin-top:8px}
+#walk .lead{font-size:17px}
+#walk strong{font-weight:650}
+</style></head>
+<body>
+<header><a href="/">Lalten</a><a href="/quomodoc/docs/supervised-learning-for-ai-prose-detection">Read the paper ↗</a></header>
+<main>
+<h1>AI prose detector</h1>
+<div class="tabs" role="tablist" aria-label="AI prose detector">
+<button id="scoreTab" role="tab" aria-controls="detector" aria-selected="true">Detector</button>
+<button id="walkTab" role="tab" aria-controls="walk" aria-selected="false" tabindex="-1">How scoring works</button>
+</div>
+<div id="detector" role="tabpanel" aria-labelledby="scoreTab">
+<p class="lead">Choose a model and paste a passage to estimate the probability of AI prose.</p>
+<div class="pick"><label for="model">Model</label>
+<select id="model">
+<option value="recht">Recht · Wizard Boxer v2</option>
+<option value="pooled">Pooled logit</option>
+<option value="experts">Genre experts</option>
+</select></div>
+<div class="grid">
+<article>
+<div class="bar"><label for="text">Passage</label><button id="example">Try an example</button></div>
+<textarea id="text" spellcheck="false" autocomplete="off" placeholder="Paste or type a passage here…"></textarea>
+<div class="actions"><small id="count">0 words</small><button id="clear" disabled>Clear</button><button id="run" class="primary" disabled>Score text</button></div>
+</article>
+<aside aria-live="polite" aria-atomic="true" id="result">
+<div class="label">P(AI prose)</div>
+<output id="value" for="text model">—</output>
+<div class="track" aria-hidden="true"><div id="fill"></div><i id="tick"></i></div><div class="scale"><span>0%</span><span>100%</span></div>
+<p id="status">Your classification will appear here.</p>
+<p id="gate"></p>
+<p class="small" id="rule"></p>
+</aside>
+</div>
+<p class="privacy small">Lalten scores the passage without saving it. Limit of 8,192 tokens and 64 KiB.</p>
+<section class="notes" id="recht">
+<div><h2>Recht’s neural classifier</h2>
+<p>Ben Recht trained Wizard Boxer v2 on pairs of human and machine passages. For each window @@inline{j}@@, the fine-tuned ModernBERT encoder averages its token vectors to get @@inline{h_j}@@. A weighted sum of these coordinates gives the window’s log odds.</p>
+<div class="equation">@@block{\ell_j=b+w^\top h_j}@@ @@block{p_R=\sigma\!\left(K_2(\ell)\right)}@@</div>
+<p>@@inline{K_2}@@ takes the only score for a single window and the second highest for multiple windows. The logistic function @@inline{\sigma(u)=1/(1+e^{-u})}@@ converts log odds to a probability.</p></div>
+<div><h2>Scoring long passages</h2>
+<p>Above 380 words the detector uses overlapping 300-word windows, advancing 250 words at a time. It reads up to 512 tokens per window.</p>
+<h3>At the 50% cutoff</h3>
+<p>Across eight equally weighted test domains, the neural detector flagged 27.65% of AI passages and 0.76% of human passages at its original cutoff.</p></div>
+</section>
+<section class="notes" id="pooled" hidden>
+<div><h2>Pooled logit</h2>
+<p>One logistic regression uses the same 770 predictors for every passage. @@inline{B}@@ and @@inline{N}@@ are the log odds from Recht’s word and character TF–IDF classifier and his neural classifier, each divided by ten. A separate, frozen ModernBERT encoder gives a 768-dimensional vector @@inline{z}@@ for the entire passage.</p>
+<div class="equation">@@block{x=(1,B,N,z^\top)^\top}@@ @@block{p_P=\sigma(x^\top\beta_P)}@@</div>
+<p>After calibration, the fitted log odds are approximately</p>
+<div class="equation">@@block{0.568+0.951B+4.503N+z^\top\gamma.}@@</div>
+<p>@@inline{\gamma}@@ gives the weight on each coordinate of @@inline{z}@@. The logistic function @@inline{\sigma(u)=1/(1+e^{-u})}@@ turns the sum into a probability.</p></div>
+<div><h2>One rule across genres</h2>
+<p>We pooled scientific writing, questions and answers, consumer complaints, product descriptions and agency summaries. We calibrated probabilities by weighting the five genres equally and giving human and AI prose equal weight within each genre.</p>
+<h3>At the 88.47% cutoff</h3>
+<p>Across eight equally weighted test domains, pooled logit flagged 52.58% of AI passages and 2.79% of human passages. We chose the cutoff on a separate sample of human writing.</p></div>
+</section>
+<section class="notes" id="experts" hidden>
+<div><h2>Genre experts</h2>
+<p>We estimate a common logistic regression and five genre adjustments together. The inputs are Recht’s TF–IDF and neural log odds divided by ten, @@inline{B}@@ and @@inline{N}@@, and a frozen ModernBERT embedding @@inline{z}@@ with 768 coordinates.</p>
+<div class="equation">@@block{x=(1,B,N,z^\top)^\top}@@</div>
+<div class="equation">@@block{p_E=\sigma\!\left(x^\top\beta+a\,x^\top\delta_g\right)}@@</div>
+<p>@@inline{\beta}@@ gives the common coefficients. The adjustment @@inline{\delta_g}@@ changes the intercept and slopes for genre @@inline{g}@@. A weight of zero uses the common coefficients alone. A weight of one applies the full adjustment. This model estimates its own common coefficients separately from pooled logit.</p>
+<p>The logistic function @@inline{\sigma(u)=1/(1+e^{-u})}@@ gives a probability calibrated with equal weight on the five genres and on human and AI prose within each.</p></div>
+<div><h2>Choosing an expert</h2>
+<p>Words and adjacent word pairs predict the most likely genre @@inline{g}@@ among scientific prose, Q&amp;A, complaints, product descriptions and agency summaries. Let @@inline{q}@@ be its predicted probability.</p>
+<div class="equation">@@block{a=\min\!\left(1,\max\!\left(0,\frac{q-0.50}{0.35}\right)\right)}@@</div>
+<p>We set @@inline{a=0}@@ when the passage’s cosine similarity to the genre average falls below the fifth percentile among that genre’s training texts.</p>
+<h3>At the 93.47% cutoff</h3>
+<p>Across eight equally weighted test domains, genre experts flagged 52.11% of AI passages and 1.46% of human passages. We chose the cutoff on a separate sample of human writing.</p></div>
+</section>
+</div>
+<section id="walk" role="tabpanel" aria-labelledby="walkTab" tabindex="0" hidden>
+<h2>From a passage to a prediction</h2>
+<p class="lead" id="walkIntro">Score a passage in the Detector tab to see its numbers alongside each step.</p>
+<ol>
+<li><h3>The browser sends the passage</h3>
+<p>The first click on <strong>Score text</strong> sends the string in the passage box and the selected model to <code>POST /prose/score</code> as JSON. For example, a request for pooled logit might contain <code>{"text":"The train left at noon.","model":"pooled"}</code>.</p>
+<p>Nginx forwards the request to a Python worker on Lalten. The worker checks the model name, rejects empty text and limits the passage to 64 KiB. The models run on the server’s CPU. The app discards the passage after scoring.</p>
+<p class="reading" id="sent"></p></li>
+<li><h3>The tokenizer and the two length limits</h3>
+<p>The worker standardizes punctuation and line endings, then breaks the passage into tokens, which can be words, word fragments or punctuation. The full passage may contain up to 8,192 tokens.</p>
+<p>Recht’s detector reads up to 512 tokens at a time. Up to 380 words count as one window. For longer passages it takes 300 words, advances 250 words and repeats, dropping a final window shorter than 80 words. It replaces numbers with zero before scoring each window.</p>
+<p class="reading" id="segments"></p></li>
+<li><h3>Recht’s network scores each window</h3>
+<p>Each of ModernBERT’s 22 layers updates a vector for every token using the words around it. The worker averages the final vectors and takes a weighted sum of the 768 coordinates, plus an intercept. That gives the log odds of AI prose for one window.</p>
+<p>With multiple windows the detector takes the second-highest log odds, so a single high-scoring excerpt cannot dominate the result. With one window it uses that window’s score. <strong>Recht</strong> goes straight from here to the probability in step 5.</p>
+<p class="reading" id="neural"></p></li>
+<li><h3>Two regressions use the rest of the evidence</h3>
+<p>A term frequency–inverse document frequency (TF–IDF) classifier counts words, word pairs and short character strings. The worker looks up their weights in SQLite and takes the second-highest window score independently. It clips the word and neural log odds at about ±16.12 and divides each by ten to obtain @@inline{B}@@ and @@inline{N}@@.</p>
+<p>A separate pretrained ModernBERT reads the whole passage with its numbers intact. Averaging its token vectors and rescaling to unit length gives 768 more predictors. Together with @@inline{B}@@ and @@inline{N}@@ they form a vector of 770 numbers.</p>
+<p class="reading" id="features"></p>
+<p><strong>Pooled logit</strong> applies one intercept and 770 slopes. <strong>Genre experts</strong> starts from its own common regression. Word and word-pair counts predict the most likely genre. Its adjustment grows from zero at 50% confidence to full strength at 85%. If the passage is unusually dissimilar to that genre’s training texts, the adjustment is zero.</p>
+<p class="reading" id="fit"></p></li>
+<li><h3>The worker returns a probability and a decision</h3>
+<p>The regression coefficients already include the probability calibration. For each model the worker converts the final log odds @@inline{s}@@ into @@inline{p=1/(1+e^{-s})}@@. It compares the unrounded probability with the model’s cutoff and returns both numbers and the classification as JSON.</p>
+<p class="reading" id="decision"></p>
+<p>The browser rounds the percentage for display. Both regressions share their expensive computations, so the server returns both scores together. Switching between them or opening this tab uses the current result. Editing the passage clears it. Switching from a Recht-only result to a regression sends a new request.</p></li>
+</ol>
+<button class="return" id="back">← Back to detector</button>
+</section>
+</main>
+<footer><span>AI prose detector · Lalten</span><a href="https://github.com/benjamin-recht/wizard-boxer">Wizard Boxer ↗</a></footer>
+<script>
+const el=id=>document.getElementById(id);
+const text=el('text'),run=el('run'),statusLine=el('status'),clearBtn=el('clear'),example=el('example'),model=el('model');
+const cutoffs={recht:0.5,pooled:0.8847246753189422,experts:0.9347025403835747};
+const names={qa:'Q&A',complaint:'Consumer complaints',cpsc:'Product descriptions',register:'Agency summaries',science:'Scientific prose'};
+let scores={};
+const tabs=[el('scoreTab'),el('walkTab')];
+function selectTab(tab){
+  for(const item of tabs){
+    const active=item===tab;
+    item.tabIndex=active?0:-1;
+    item.setAttribute('aria-selected',String(active));
+    el(item.getAttribute('aria-controls')).hidden=!active;
+  }
+  tab.focus();
+  const hash=tab===tabs[1]?'#how-scoring-works':'';
+  if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
+}
+tabs.forEach((tab,i)=>{
+  tab.onclick=()=>selectTab(tab);
+  tab.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    selectTab(tabs[e.key==='Home'?0:e.key==='End'?1:1-i]);
+  };
+});
+el('back').onclick=()=>selectTab(tabs[0]);
+function followHash(){selectTab(tabs[location.hash==='#how-scoring-works'?1:0])}
+window.addEventListener('hashchange',followHash);
+if(location.hash==='#how-scoring-works')followHash();
+let last=null;
+function walkthrough(key,d){
+  const name=model.selectedOptions[0].textContent;
+  const fmt=x=>x.toFixed(3),pct=x=>(x*100).toFixed(2)+'%';
+  for(const node of document.querySelectorAll('.reading'))node.textContent='';
+  el('walkIntro').textContent='Score a passage in the Detector tab to see its numbers alongside each step.';
+  if(!d||!last?.trace)return;
+  const t=last.trace;
+  el('walkIntro').textContent='Your passage · '+name+' · '+d.classification;
+  const requested=model.querySelector('option[value="'+last.model+'"]').textContent;
+  const reuse=last.model===key?'':' · '+name+' came back in the same response';
+  el('sent').textContent='Requested '+requested+' · '+new TextEncoder().encode(text.value).length.toLocaleString()+' UTF-8 bytes of text'+reuse;
+  const tokens=key==='recht'?(t.recht_tokens??last.tokens):last.tokens;
+  el('segments').textContent=last.words.toLocaleString()+' words · '+tokens.toLocaleString()+' tokens · '+last.windows+(last.windows===1?' window':' windows');
+  el('neural').textContent='Neural log odds = '+fmt(t.neural_logit);
+  let s=t.neural_logit;
+  if(key==='recht'){
+    el('features').textContent='Recht uses only the neural score. You can skip to step 5.';
+  }else{
+    el('features').textContent='TF–IDF log odds = '+fmt(t.word_logit)+' · B = '+fmt(t.B)+' · N = '+fmt(t.N);
+    if(key==='pooled'){
+      s=t.pooled_logit;
+      el('fit').textContent='Pooled log odds = '+fmt(s);
+    }else{
+      s=t.common+d.weight*t.deviation;
+      const genre=d.genre?names[d.genre]+' at '+pct(d.confidence)+' confidence':'No usable genre words';
+      el('fit').textContent=genre+' · '+pct(d.weight)+' expert weight. Common log odds + weighted adjustment = '+fmt(t.common)+' + ('+fmt(d.weight)+' × '+fmt(t.deviation)+') = '+fmt(s)+'.';
+    }
+  }
+  const relation=d.probability>=d.cutoff?' ≥ ':' < ';
+  const show=pct(d.probability)===pct(d.cutoff)?x=>String(x):pct;
+  el('decision').textContent='Log odds '+fmt(s)+' → '+show(d.probability)+relation+show(d.cutoff)+' cutoff → '+d.classification;
+}
+function render(){
+  const key=model.value,d=scores[key],cutoff=d?.cutoff??cutoffs[key];
+  for(const section of document.querySelectorAll('section.notes'))section.hidden=section.id!==key;
+  el('rule').textContent='Classified as AI prose at '+(100*cutoff).toFixed(key==='recht'?0:2)+'% or higher.';
+  el('tick').style.left='calc('+cutoff*100+'% - 1px)';
+  walkthrough(key,d);
+  el('gate').textContent='';
+  el('value').textContent='—';el('fill').style.width='0';
+  statusLine.textContent='Your classification will appear here.';
+  if(!d)return;
+  const p=100*d.probability;
+  el('value').textContent=p<.1?'<0.1%':p>99.9?'>99.9%':p.toFixed(Math.abs(d.probability-cutoff)<.001?2:1)+'%';
+  el('fill').style.width=p+'%';
+  const label=document.createElement('strong');
+  label.textContent=d.classification;
+  statusLine.replaceChildren(label,document.createTextNode(model.selectedOptions[0].textContent));
+  if(key==='experts'){
+    el('gate').textContent=d.weight>0?names[d.genre]+' · '+(d.weight*100).toFixed(1)+'% expert weight':'Common coefficients · 0% expert weight';
+  }
+}
+function reset(){
+  scores={};last=null;
+  const n=text.value.match(/\S+/gu)?.length||0;
+  run.disabled=!n;clearBtn.disabled=!text.value.length;
+  el('count').textContent=n.toLocaleString()+(n===1?' word':' words');
+  render();
+}
+text.oninput=reset;
+clearBtn.onclick=()=>{text.value='';reset();text.focus()};
+example.onclick=()=>{text.value='On Tuesday I took the train to work for the first time in a month. The station clock was ten minutes slow, which made me think I had time to buy a coffee. I got back to the platform just as the doors closed. The next train came twenty minutes later.';reset();text.focus()};
+model.onchange=()=>{
+  render();
+  if(Object.keys(scores).length&&!scores[model.value])run.click();
+};
+run.onclick=async()=>{
+  if(run.disabled)return;
+  if(scores[model.value]){render();return}
+  text.readOnly=true;model.disabled=run.disabled=example.disabled=clearBtn.disabled=true;
+  run.textContent='Scoring…';statusLine.textContent='Scoring the passage on Lalten…';
+  if(matchMedia('(max-width:780px)').matches)el('result').scrollIntoView({block:'nearest'});
+  try {
+    const r=await fetch('/prose/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text.value,model:model.value})});
+    if(r.status===429)throw Error('The scorer is busy. Please try again in a minute.');
+    if(r.status===413)throw Error('This passage is too long. Select a shorter excerpt.');
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||d.model!==model.value||!Number.isFinite(d.probability))throw Error(d.error||'Scoring is temporarily unavailable. Please try again.');
+    last=d;scores=d.scores||{[model.value]:d};render();
+  }catch(e){statusLine.textContent=e.message}
+  finally{text.readOnly=false;model.disabled=run.disabled=example.disabled=clearBtn.disabled=false;run.textContent='Score text'}
+};
+reset();
+</script></body></html>

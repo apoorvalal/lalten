@@ -1,0 +1,41 @@
+{
+  "model_type": "neural-finetune",
+  "backbone": "answerdotai/ModernBERT-base",
+  "max_length": 512,
+  "mask_digits": true,
+  "soft_labels": true,
+  "unfreeze_last_k": 0,
+  "device": "cuda",
+  "n_train_pairs": 69256,
+  "train_seconds": 5585.1,
+  "dev_auc": 0.99953,
+  "thresholds": {
+    "thr_0.5": 0.5,
+    "fpr_0.01": 0.5,
+    "fpr_0.001": 0.5,
+    "fpr_0.0001": 0.9961280822753906
+  },
+  "dev_metrics": {
+    "thr_0.5": {
+      "threshold": 0.5,
+      "dev_fpr": 0.00054,
+      "dev_recall": 0.93701
+    },
+    "fpr_0.01": {
+      "threshold": 0.5,
+      "dev_fpr": 0.00054,
+      "dev_recall": 0.93701
+    },
+    "fpr_0.001": {
+      "threshold": 0.5,
+      "dev_fpr": 0.00054,
+      "dev_recall": 0.93701
+    },
+    "fpr_0.0001": {
+      "threshold": 0.99613,
+      "dev_fpr": 0.00015,
+      "dev_recall": 0.85112
+    }
+  },
+  "trainable_params": 149015041
+}
